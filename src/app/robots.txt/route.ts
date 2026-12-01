@@ -8,6 +8,7 @@ Allow: /terms
 Disallow: /collection
 Disallow: /games
 Disallow: /sessions
+Disallow: /statistics
 Disallow: /friends
 Disallow: /profile
 Disallow: /u

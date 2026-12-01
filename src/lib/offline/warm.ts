@@ -6,6 +6,7 @@ const SHELL_PATHS = [
   "/collection",
   "/sessions",
   "/sessions/new",
+  "/statistics",
   "/games/add",
   "/profile",
 ] as const;

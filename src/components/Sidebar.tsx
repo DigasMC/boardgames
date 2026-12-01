@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BarChart3,
   History,
   Library,
   LogOut,
@@ -26,6 +27,7 @@ const nav: {
 }[] = [
   { href: "/collection", label: "My Collection", icon: Library },
   { href: "/sessions", label: "Recent Sessions", icon: History },
+  { href: "/statistics", label: "Statistics", icon: BarChart3 },
   { href: "/friends", label: "Friends", icon: Users },
   { href: "/profile", label: "Profile", icon: User },
 ];

@@ -10,4 +10,5 @@ export { ProfilePageSkeleton } from "./ProfilePageSkeleton";
 export { PublicProfileSkeleton } from "./PublicProfileSkeleton";
 export { SessionDetailSkeleton } from "./SessionDetailSkeleton";
 export { SessionsPageSkeleton } from "./SessionsPageSkeleton";
+export { StatisticsPageSkeleton } from "./StatisticsPageSkeleton";
 export { Skeleton } from "./Skeleton";
