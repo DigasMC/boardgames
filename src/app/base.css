@@ -1,0 +1,104 @@
+/* Floor rules scoped so the authenticated app shell is untouched. */
+.landing *,
+.landing *::before,
+.landing *::after {
+  box-sizing: border-box;
+}
+
+.landing :focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.landing .landing-section--band :focus-visible,
+.landing .landing-section--band .landing-btn:focus-visible {
+  outline: 3px solid var(--color-field-ink);
+  outline-offset: 3px;
+}
+
+.landing a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+
+.landing h1,
+.landing h2,
+.landing h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--display-weight, 600);
+  font-synthesis: none;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.05;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+  color: var(--color-ink);
+}
+
+.landing h1 {
+  max-width: 20ch;
+  font-size: var(--text-display);
+}
+
+.landing h2 {
+  max-width: 30ch;
+  font-size: var(--text-section);
+}
+
+.landing h3 {
+  max-width: 40ch;
+  font-size: var(--text-title);
+  line-height: 1.2;
+}
+
+.landing .lead {
+  font-size: var(--text-lead);
+  line-height: 1.45;
+  max-width: 52ch;
+}
+
+.landing p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.landing img,
+.landing video {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.landing svg {
+  display: block;
+}
+
+.landing .container {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  box-sizing: border-box;
+}
+
+.landing .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing *:not(.keep-motion),
+  .landing *:not(.keep-motion)::before,
+  .landing *:not(.keep-motion)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
