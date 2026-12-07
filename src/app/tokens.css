@@ -1,44 +1,32 @@
-/* Brand scaffold: Tablist palette and faces from pre-flight (globals.css / layout.tsx).
-   Text and ease roles stay off @theme so the rest of the app keeps Tailwind defaults
-   (export-formats.md § Tailwind v4 · one new page). They live on .landing. */
+/* Brand scaffold + Squeeze material mapped onto Tablist palette.
+   Text/ease roles scoped to .landing so the app shell keeps Tailwind defaults. */
 @theme static {
-  --color-paper: #f2f0ea;
-  --color-paper-2: #f5f3ee;
-  --color-paper-3: #eae8e3;
-  --color-ink: #1b1c19;
-  --color-ink-2: #414844;
-  --color-muted: #717973;
-  --color-rule: #c1c8c2;
-  /* Do not redefine --color-accent here: project @theme owns #ff8529. */
+  --color-paper: #012d1d;
+  --color-paper-2: #1b4332;
+  --color-paper-3: #00150d;
+  --color-ink: #f5f3ee;
+  --color-ink-2: #c1ecd4;
+  --color-muted: #a5d0b9;
+  --color-rule: #274e3d;
+  --color-accent: #ff8529;
   --color-accent-ink: #321300;
   --color-accent-deep: #632c00;
-  --color-signal: #ff8529;
-  --color-signal-ink: #321300;
-  --color-signal-deep: #632c00;
-  --color-focus: #012d1d;
-  --color-field: #012d1d;
-  --color-field-ink: #c1ecd4;
-  --color-field-deep: #00150d;
-  --color-mint: #a5d0b9;
-  --color-mint-deep: #274e3d;
-  --color-kraft: #7e562e;
-  --color-edge: #633f19;
+  --color-focus: #c1ecd4;
   --color-card: #fffcf7;
+  --color-card-ink: #1b1c19;
+  --color-card-muted: #414844;
+  --color-focus-on-light: #012d1d;
+  --color-tile: #1b4332;
   --color-error: #ba1a1a;
   --color-success: oklch(50% 0.12 150);
-  --color-shadow: rgba(27, 28, 25, 0.18);
-  --color-shadow-warm: rgba(100, 63, 25, 0.08);
   --font-display: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
   --font-outlier: var(--font-lobster), cursive;
   --radius-card: 24px;
-  --radius-stock: 16px;
-  --radius-input: 14px;
+  --radius-control: 16px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgba(27, 28, 25, 0.06), 0 12px 28px -14px rgba(27, 28, 25, 0.18);
+  --shadow-card: 0 14px 32px -16px rgba(0, 21, 13, 0.55);
   --tracking-display: -0.03em;
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
@@ -55,9 +43,9 @@
   --container: 1440px;
   --gutter: 64px;
   --gap-columns: 32px;
-  --section-gap-s: 120px;
-  --section-gap: 144px;
-  --section-gap-l: 176px;
+  --section-gap-s: 96px;
+  --section-gap: 120px;
+  --section-gap-l: 144px;
   --z-base: 1;
   --z-raised: 10;
   --z-dropdown: 100;
@@ -67,16 +55,14 @@
   --z-toast: 500;
   --z-tooltip: 600;
   --rule-hair: 1px;
-  --display-weight: 600;
+  --rule-bar: 2px;
+  --display-weight: 700;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms;
   --dur-short: 220ms;
   --dur-long: 420ms;
-  /* Hum-style grain as data URIs, tinted toward Tablist paper */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.08 0 0 0 0 0.05 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.04' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.07 0 0 0 0 0.04 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
 }
 
 .landing {
@@ -89,11 +75,11 @@
   --text-3xl: 2.441rem;
   --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem);
   --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
-  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.25rem);
   --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
   --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
-  color-scheme: light;
-  background: var(--grain), var(--fibre), var(--color-paper);
+  color-scheme: dark;
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-body);
 }
@@ -101,7 +87,7 @@
 @media (max-width: 60rem) {
   :root {
     --gutter: 24px;
-    --section-gap-s: 80px;
+    --section-gap-s: 72px;
     --section-gap: 96px;
     --section-gap-l: 120px;
   }
