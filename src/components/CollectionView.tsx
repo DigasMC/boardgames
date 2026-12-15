@@ -10,6 +10,7 @@ import {
   CollectionFilters,
   type CollectionFiltersState,
 } from "@/components/CollectionFilters";
+import { CollectionSharePanel } from "@/components/CollectionSharePanel";
 import { RandomGamePickerModal } from "@/components/RandomGamePickerModal";
 import { CollectionPageSkeleton } from "@/components/skeletons";
 import { matchesCollectionFilters } from "@/lib/collection/filters";
@@ -48,6 +49,7 @@ export function CollectionView() {
   const [randomGame, setRandomGame] = useState<CollectionGame | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sharedLibrary, setSharedLibrary] = useState(false);
 
   const hydrateFromLocal = useCallback(async () => {
     const { loadCollectionOfflineAware } = await import(
@@ -56,6 +58,10 @@ export function CollectionView() {
     const next = await loadCollectionOfflineAware();
     setItems(next);
     setHydrated(true);
+  }, []);
+
+  const handleMembersChange = useCallback((count: number) => {
+    setSharedLibrary(count > 1);
   }, []);
 
   useEffect(() => {
@@ -169,7 +175,7 @@ export function CollectionView() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="mb-1 font-[family-name:var(--font-headline)] text-2xl font-semibold text-primary md:text-[32px] md:leading-10">
-            My Collection
+            {sharedLibrary ? "Our Collection" : "My Collection"}
           </h2>
           <p className="text-on-surface-variant">
             {filtered.length} of {items.length} games ready for the table.
@@ -183,6 +189,14 @@ export function CollectionView() {
           Add game
         </Link>
       </div>
+
+      <CollectionSharePanel
+        onMembersChange={handleMembersChange}
+        onAccepted={async () => {
+          setSharedLibrary(true);
+          await hydrateFromLocal();
+        }}
+      />
 
       <div className="sticky top-16 z-40 -mx-4 mb-6 border-b border-outline-variant/10 bg-surface/70 px-4 py-3 backdrop-blur-sm md:top-0 md:-mx-12 md:px-12">
         <div className="flex w-full flex-wrap items-center gap-3">

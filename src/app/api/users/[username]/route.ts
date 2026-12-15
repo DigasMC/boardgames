@@ -51,14 +51,22 @@ export async function GET(_request: Request, { params }: Params) {
     });
   }
 
-  const { data: collections } = await supabase
-    .from("collections")
-    .select("id")
+  const { data: membership } = await supabase
+    .from("collection_members")
+    .select("collection_id")
     .eq("user_id", profile.id)
-    .order("created_at", { ascending: true })
-    .limit(1);
+    .maybeSingle();
 
-  const collectionId = collections?.[0]?.id;
+  let collectionId = membership?.collection_id as string | undefined;
+  if (!collectionId) {
+    const { data: collections } = await supabase
+      .from("collections")
+      .select("id")
+      .eq("user_id", profile.id)
+      .order("created_at", { ascending: true })
+      .limit(1);
+    collectionId = collections?.[0]?.id;
+  }
   let collection: Array<
     Game & {
       collection_item_id: string;

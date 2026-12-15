@@ -95,6 +95,32 @@ export type Collection = {
   updated_at: string;
 };
 
+export type CollectionMemberRole = "owner" | "member";
+
+export type CollectionMember = {
+  collection_id: string;
+  user_id: string;
+  role: CollectionMemberRole;
+  joined_at: string;
+  profile?: FriendProfile | null;
+};
+
+export type CollectionShareInviteStatus =
+  | "pending"
+  | "accepted"
+  | "declined"
+  | "cancelled";
+
+export type CollectionShareInvite = {
+  id: string;
+  collection_id: string;
+  inviter_id: string;
+  invitee_id: string;
+  status: CollectionShareInviteStatus;
+  created_at: string;
+  updated_at: string;
+};
+
 export type CollectionItem = {
   id: string;
   collection_id: string;

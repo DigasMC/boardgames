@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, UserPlus, X } from "lucide-react";
+import { Search, Share2, UserPlus, X } from "lucide-react";
 import { FriendsPageSkeleton } from "@/components/skeletons";
 import type {
+  CollectionShareInvite,
   FriendProfile,
   Friendship,
   UserSearchResult,
@@ -14,6 +15,12 @@ type FriendsPayload = {
   friends: Array<FriendProfile & { friendship_id: string }>;
   incoming: Array<Friendship & { from: FriendProfile }>;
   outgoing: Array<Friendship & { to: FriendProfile }>;
+};
+
+type SharePayload = {
+  incoming: Array<CollectionShareInvite & { from: FriendProfile }>;
+  outgoing: Array<CollectionShareInvite & { to: FriendProfile }>;
+  sharedUserIds: string[];
 };
 
 function Avatar({
@@ -55,6 +62,7 @@ function labelFor(user: {
 
 export function FriendsView() {
   const [data, setData] = useState<FriendsPayload | null>(null);
+  const [share, setShare] = useState<SharePayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<UserSearchResult[]>([]);
@@ -62,10 +70,19 @@ export function FriendsView() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/friends");
-    const json = await res.json();
-    if (!res.ok) throw new Error(json.error || "Failed to load friends");
-    setData(json as FriendsPayload);
+    const [friendsRes, shareRes] = await Promise.all([
+      fetch("/api/friends"),
+      fetch("/api/collection/share"),
+    ]);
+    const friendsJson = await friendsRes.json();
+    if (!friendsRes.ok) {
+      throw new Error(friendsJson.error || "Failed to load friends");
+    }
+    setData(friendsJson as FriendsPayload);
+    if (shareRes.ok) {
+      const shareJson = (await shareRes.json()) as SharePayload;
+      setShare(shareJson);
+    }
   }, []);
 
   useEffect(() => {
@@ -165,6 +182,71 @@ export function FriendsView() {
     }
   }
 
+  async function shareCollection(userId: string) {
+    setBusyId(`share:${userId}`);
+    setError(null);
+    try {
+      const res = await fetch("/api/collection/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Share invite failed");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Share invite failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function respondShare(inviteId: string, action: "accept" | "decline") {
+    setBusyId(`share-invite:${inviteId}`);
+    setError(null);
+    try {
+      const res = await fetch("/api/collection/share", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ inviteId, action }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed");
+      if (action === "accept") {
+        const { pullSnapshots } = await import("@/lib/offline/sync");
+        await pullSnapshots();
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function cancelShareInvite(inviteId: string) {
+    setBusyId(`share-invite:${inviteId}`);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/collection/share?id=${encodeURIComponent(inviteId)}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Failed");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const sharedIds = new Set(share?.sharedUserIds ?? []);
+  const outgoingShareByUser = new Map(
+    (share?.outgoing ?? []).map((inv) => [inv.invitee_id, inv.id])
+  );
+
   if (!data && !error) {
     return <FriendsPageSkeleton />;
   }
@@ -255,6 +337,52 @@ export function FriendsView() {
           </ul>
         )}
       </div>
+
+      {(share?.incoming.length ?? 0) > 0 && (
+        <section className="card-shadow rounded-xl border border-secondary/10 bg-surface p-6">
+          <h2 className="font-[family-name:var(--font-headline)] text-xl font-semibold text-primary">
+            Collection share invites
+          </h2>
+          <p className="mt-1 text-sm text-on-surface-variant">
+            Accepting merges both libraries into one shared collection (games
+            are deduped).
+          </p>
+          <ul className="mt-4 space-y-3">
+            {share!.incoming.map((inv) => {
+              const name = labelFor(inv.from);
+              return (
+                <li
+                  key={inv.id}
+                  className="flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={name} avatarUrl={inv.from.avatar_url} />
+                    <span className="font-medium text-on-surface">{name}</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={busyId === `share-invite:${inv.id}`}
+                      onClick={() => respondShare(inv.id, "accept")}
+                      className="rounded-md bg-primary px-3 py-1.5 text-xs font-bold text-on-primary disabled:opacity-60"
+                    >
+                      Accept
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === `share-invite:${inv.id}`}
+                      onClick={() => respondShare(inv.id, "decline")}
+                      className="rounded-md px-3 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high disabled:opacity-60"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {(data?.incoming.length ?? 0) > 0 && (
         <section className="card-shadow rounded-xl border border-secondary/10 bg-surface p-6">
@@ -367,14 +495,47 @@ export function FriendsView() {
                       ) : null}
                     </div>
                   </Link>
-                  <button
-                    type="button"
-                    disabled={busyId === friend.friendship_id}
-                    onClick={() => removeFriendship(friend.friendship_id)}
-                    className="rounded-md px-2 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-error-container/40 hover:text-error disabled:opacity-60"
-                  >
-                    Unfriend
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {sharedIds.has(friend.id) ? (
+                      <span className="text-xs font-semibold text-primary">
+                        Shared
+                      </span>
+                    ) : outgoingShareByUser.has(friend.id) ? (
+                      <button
+                        type="button"
+                        disabled={
+                          busyId ===
+                          `share-invite:${outgoingShareByUser.get(friend.id)}`
+                        }
+                        onClick={() =>
+                          cancelShareInvite(
+                            outgoingShareByUser.get(friend.id)!
+                          )
+                        }
+                        className="rounded-md px-2 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-surface-container-high disabled:opacity-60"
+                      >
+                        Cancel share
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busyId === `share:${friend.id}`}
+                        onClick={() => shareCollection(friend.id)}
+                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1.5 text-xs font-bold text-primary hover:bg-primary/15 disabled:opacity-60"
+                      >
+                        <Share2 className="size-3.5" />
+                        Share collection
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busyId === friend.friendship_id}
+                      onClick={() => removeFriendship(friend.friendship_id)}
+                      className="rounded-md px-2 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-error-container/40 hover:text-error disabled:opacity-60"
+                    >
+                      Unfriend
+                    </button>
+                  </div>
                 </li>
               );
             })}
