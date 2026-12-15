@@ -4,32 +4,11 @@ import {
   fetchBggThings,
   type ParsedBggGame,
 } from "@/lib/bgg/client";
+import { ensureCollection } from "@/lib/collection/ensure";
 import { saveBggUsername } from "@/lib/profile/bggUsername";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
-
-async function ensureCollection(userId: string) {
-  const supabase = await createClient();
-  const { data: existing } = await supabase
-    .from("collections")
-    .select("id")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (existing) return existing.id;
-
-  const { data: created, error } = await supabase
-    .from("collections")
-    .insert({ user_id: userId, name: "My Collection" })
-    .select("id")
-    .single();
-
-  if (error) throw error;
-  return created.id as string;
-}
 
 function gameInsertRow(parsed: ParsedBggGame) {
   return {
@@ -131,7 +110,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const collectionId = await ensureCollection(user.id);
+    const collectionId = await ensureCollection(supabase, user.id);
 
     const { data: existingItems, error: itemsLookupError } = await supabase
       .from("collection_items")
