@@ -67,6 +67,7 @@ Open [http://localhost:3000](http://localhost:3000) for the landing page; sign i
 | `/sessions/new` | Create session |
 | `/sessions/[id]` | Session detail + scores |
 | `/profile` | Display name, BGG import, Agents (MCP PAT + Connect) |
+| `/u/[username]` | Profile page: public to anyone; private to owner and accepted friends |
 | `/api/bgg/search`, `/api/bgg/thing` | Server-side BGG proxy |
 | `/api/bgg/files` | Community file metadata (rulebooks) + cache |
 | `/api/bgg/import-collection` | Import owned games from a BGG username |
@@ -80,6 +81,8 @@ Open [http://localhost:3000](http://localhost:3000) for the landing page; sign i
 | `/api/mcp` | Hosted Streamable HTTP MCP (Bearer `tab_…`) |
 | `/api/me` | Auth + profile summary for MCP |
 | `/api/profile` | Update display name / BGG username |
+| `/api/users/[username]` | Profile, collection, and play stats when the viewer is allowed |
+| `/api/users/search` | Signed-in friend search |
 
 ### Tablist MCP
 

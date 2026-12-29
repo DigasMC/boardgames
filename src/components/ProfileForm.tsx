@@ -441,7 +441,7 @@ export function ProfileForm() {
                 className="size-4"
               />
               <span className="font-semibold text-on-surface-variant">
-                Public profile (collection & play stats visible to others)
+                Public profile (collection & play stats visible to anyone)
               </span>
             </label>
             <label className="flex flex-col gap-1 text-sm">

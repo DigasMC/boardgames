@@ -93,8 +93,8 @@ export function PublicProfileView({ username }: { username: string }) {
             This profile is private
           </h2>
           <p className="max-w-sm text-sm text-on-surface-variant">
-            Collection and play stats are hidden until they make their profile
-            public.
+            Collection and play stats are hidden unless you are an accepted
+            friend.
           </p>
         </div>
       ) : (
