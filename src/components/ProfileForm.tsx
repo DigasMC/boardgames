@@ -3,10 +3,12 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bot, ChevronRight, Pencil, Trash2, Users, X } from "lucide-react";
+import { Bot, ChevronRight, LogOut, Pencil, Trash2, Users, X } from "lucide-react";
 import { AgentsMcpPanel } from "@/components/AgentsMcpPanel";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { InstallAppBanner } from "@/components/InstallAppBanner";
 import { ProfilePageSkeleton } from "@/components/skeletons";
+import { SyncStatus } from "@/components/SyncStatus";
 import { clearOfflineData } from "@/lib/offline/db";
 import { subscribeSnapshots } from "@/lib/offline/snapshot";
 import { createClient } from "@/lib/supabase/client";
@@ -275,6 +277,13 @@ export function ProfileForm() {
     }
   }
 
+  async function onSignOut() {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  }
+
   async function onImportBggCollection(e: FormEvent) {
     e.preventDefault();
     const bggUser = bggUsername.trim();
@@ -388,7 +397,6 @@ export function ProfileForm() {
               {username ? (
                 <p className="truncate text-sm text-primary">@{username}</p>
               ) : null}
-              <p className="break-all text-sm text-on-surface-variant">{email}</p>
             </div>
           </div>
           {!editing ? (
@@ -403,6 +411,8 @@ export function ProfileForm() {
             </button>
           ) : null}
         </div>
+
+        <p className="break-words text-sm text-on-surface-variant">{email}</p>
 
         {editing ? (
           <form onSubmit={onSaveProfile} className="flex flex-col gap-4">
@@ -510,7 +520,7 @@ export function ProfileForm() {
             </div>
             <div className="flex flex-col gap-1">
               <dt className="font-semibold text-on-surface-variant">Email</dt>
-              <dd className="text-on-surface">{email || "—"}</dd>
+              <dd className="break-words text-on-surface">{email || "—"}</dd>
             </div>
           </dl>
         )}
@@ -566,6 +576,19 @@ export function ProfileForm() {
             </span>
           </span>
           <ChevronRight className="size-5 shrink-0 text-on-surface-variant" />
+        </button>
+      </div>
+
+      <div className="space-y-3 md:hidden">
+        <SyncStatus />
+        <InstallAppBanner />
+        <button
+          type="button"
+          onClick={() => void onSignOut()}
+          className="flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant/30 bg-surface px-4 py-3 text-sm font-semibold tracking-wide text-on-surface-variant transition-colors hover:bg-surface-container-high"
+        >
+          <LogOut className="size-5" />
+          Sign out
         </button>
       </div>
 

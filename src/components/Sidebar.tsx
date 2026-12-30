@@ -9,28 +9,46 @@ import {
   History,
   Library,
   LogOut,
-  Menu,
+  Play,
   User,
   Users,
-  X,
   type LucideProps,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { InstallAppBanner } from "@/components/InstallAppBanner";
 import { MainActions } from "@/components/MainActions";
 import { SyncStatus } from "@/components/SyncStatus";
+import { subscribeSnapshots } from "@/lib/offline/snapshot";
 
 const nav: {
   href: string;
   label: string;
+  shortLabel: string;
   icon: ComponentType<LucideProps>;
 }[] = [
-  { href: "/collection", label: "My Collection", icon: Library },
-  { href: "/sessions", label: "Recent Sessions", icon: History },
-  { href: "/statistics", label: "Statistics", icon: BarChart3 },
-  { href: "/friends", label: "Friends", icon: Users },
-  { href: "/profile", label: "Profile", icon: User },
+  {
+    href: "/collection",
+    label: "My Collection",
+    shortLabel: "Collection",
+    icon: Library,
+  },
+  {
+    href: "/sessions",
+    label: "Recent Sessions",
+    shortLabel: "Sessions",
+    icon: History,
+  },
+  {
+    href: "/statistics",
+    label: "Statistics",
+    shortLabel: "Statistics",
+    icon: BarChart3,
+  },
+  { href: "/friends", label: "Friends", shortLabel: "Friends", icon: Users },
+  { href: "/profile", label: "Profile", shortLabel: "Profile", icon: User },
 ];
+
+const mobileNav = nav.filter((item) => item.href !== "/profile");
 
 function isNavActive(pathname: string, href: string) {
   if (href === "/collection") {
@@ -48,16 +66,22 @@ function isNavActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function initialsFrom(displayName: string, email: string) {
+  const source = displayName.trim() || email.trim();
+  if (!source) return "?";
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0]![0] ?? ""}${parts[1]![0] ?? ""}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
 function NavPanel({
   pathname,
-  onNavigate,
   onSignOut,
-  showClose,
 }: {
   pathname: string;
-  onNavigate?: () => void;
   onSignOut: () => void;
-  showClose?: boolean;
 }) {
   return (
     <>
@@ -80,20 +104,9 @@ function NavPanel({
             Game Night Ready
           </p>
         </div>
-        {showClose ? (
-          <button
-            type="button"
-            onClick={onNavigate}
-            aria-label="Close menu"
-            className="rounded-lg p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high"
-          >
-            <X className="size-6" />
-
-          </button>
-        ) : null}
       </div>
 
-      <MainActions onNavigate={onNavigate} />
+      <MainActions />
 
       <div className="flex flex-1 flex-col gap-2">
         {nav.map((item) => {
@@ -103,7 +116,6 @@ function NavPanel({
             <Link
               key={item.href}
               href={item.href}
-              onClick={onNavigate}
               className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold tracking-wide transition-all ${
                 active
                   ? "bg-surface-container-high text-primary"
@@ -126,7 +138,6 @@ function NavPanel({
           className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold tracking-wide text-on-surface-variant transition-all hover:bg-surface-container-high"
         >
           <LogOut className="size-6" />
-
           Sign out
         </button>
       </div>
@@ -134,43 +145,75 @@ function NavPanel({
   );
 }
 
+function MobileNavItem({
+  item,
+  pathname,
+}: {
+  item: (typeof nav)[number];
+  pathname: string;
+}) {
+  const active = isNavActive(pathname, item.href);
+  const Icon = item.icon;
+  return (
+    <li className="min-w-0 flex-1">
+      <Link
+        href={item.href}
+        aria-label={item.label}
+        aria-current={active ? "page" : undefined}
+        className={`flex h-full flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[11px] font-semibold leading-tight tracking-wide transition-colors ${
+          active ? "text-primary" : "text-on-surface-variant"
+        }`}
+      >
+        <Icon
+          className={`size-5 shrink-0 ${active ? "text-primary" : ""}`}
+          aria-hidden
+        />
+        <span className="w-full truncate">{item.shortLabel}</span>
+      </Link>
+    </li>
+  );
+}
+
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [initials, setInitials] = useState("?");
 
   useEffect(() => {
-    if (!open) return;
+    let cancelled = false;
 
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+    async function hydrateProfile() {
+      const { loadMeOfflineAware } = await import("@/lib/offline/mutations");
+      const me = await loadMeOfflineAware();
+      if (cancelled || !me) return;
+      setAvatarUrl(me.profile?.avatarUrl ?? null);
+      setInitials(
+        initialsFrom(me.profile?.displayName ?? "", me.email ?? "")
+      );
     }
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
+    void hydrateProfile();
+    const unsubscribe = subscribeSnapshots(() => {
+      void hydrateProfile();
+    });
 
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
+      cancelled = true;
+      unsubscribe();
     };
-  }, [open]);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
+  }, []);
 
   async function signOut() {
-    setOpen(false);
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/login");
     router.refresh();
   }
 
-  function closeMenu() {
-    setOpen(false);
-  }
+  const profileActive = isNavActive(pathname, "/profile");
+  const createActive =
+    pathname === "/sessions/new" || pathname.startsWith("/sessions/new/");
 
   return (
     <>
@@ -198,47 +241,65 @@ export function Sidebar() {
             </h1>
           </Link>
           <div className="flex items-center gap-2">
-            <MainActions icons />
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-label="Open menu"
-              aria-expanded={open}
-              className="rounded-lg p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high"
+            <MainActions icons showCreate={false} />
+            <Link
+              href="/profile"
+              aria-label="Profile"
+              aria-current={profileActive ? "page" : undefined}
+              className={`inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 bg-primary-container text-xs font-semibold text-on-primary-container ${
+                profileActive ? "border-primary" : "border-surface"
+              }`}
             >
-              <Menu className="size-6" />
-            </button>
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarUrl}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <span aria-hidden>{initials}</span>
+              )}
+            </Link>
           </div>
         </div>
       </header>
 
-      <div
-        className={`fixed inset-0 z-[60] overflow-hidden md:hidden ${
-          open ? "" : "pointer-events-none"
-        }`}
-      >
-        <div
-          className={`absolute inset-0 bg-black/40 transition-opacity ${
-            open ? "opacity-100" : "opacity-0"
-          }`}
-          onClick={closeMenu}
-          aria-hidden={!open}
-        />
-
       <nav
-        className={`absolute left-0 top-0 flex h-full w-64 flex-col gap-2 overflow-y-auto border-r border-outline-variant/20 bg-surface-container-low p-6 shadow-md transition-transform duration-300 ease-out ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
-        aria-hidden={!open}
+        className="fixed inset-x-0 bottom-0 z-50 overflow-visible border-t border-outline-variant/20 bg-background pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(27,28,25,0.06)] md:hidden"
+        aria-label="Main"
       >
-        <NavPanel
-          pathname={pathname}
-          onNavigate={closeMenu}
-          onSignOut={signOut}
-          showClose
-        />
+        <div className="relative">
+          <ul className="mx-auto flex h-[4.5rem] w-full items-stretch">
+            <MobileNavItem item={mobileNav[0]!} pathname={pathname} />
+            <MobileNavItem item={mobileNav[1]!} pathname={pathname} />
+            <li className="relative w-[4.75rem] shrink-0">
+              <Link
+                href="/sessions/new"
+                aria-label="Create session"
+                aria-current={createActive ? "page" : undefined}
+                className={`flex h-full flex-col items-center justify-center gap-0.5 text-center text-[11px] font-semibold leading-tight tracking-wide ${
+                  createActive ? "text-accent" : "text-on-surface-variant"
+                }`}
+              >
+                <span className="absolute left-1/2 top-0 z-10 inline-flex size-12 -translate-x-1/2 -translate-y-3.5 items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_14px_rgba(100,63,25,0.28)] ring-[3px] ring-background transition-transform duration-200 hover:scale-105 hover:bg-[#ff933f] active:scale-95">
+                  <Play
+                    className="size-5 translate-x-px"
+                    fill="currentColor"
+                    strokeWidth={0}
+                    aria-hidden
+                  />
+                </span>
+                <span className="size-5" aria-hidden />
+                <span className="relative">Play</span>
+              </Link>
+            </li>
+            <MobileNavItem item={mobileNav[2]!} pathname={pathname} />
+            <MobileNavItem item={mobileNav[3]!} pathname={pathname} />
+          </ul>
+        </div>
       </nav>
-      </div>
     </>
   );
 }

@@ -108,7 +108,7 @@ export function GameDetails({
   }
 
   return (
-    <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-8 pb-24 md:gap-12 md:pb-0">
+    <div className="relative mx-auto flex w-full max-w-7xl flex-col gap-8 pb-32 md:gap-12 md:pb-0">
       <div className="-mb-4 md:-mb-8">
         <BackLink href="/collection" label="Back to Collection" />
       </div>
@@ -251,7 +251,8 @@ export function GameDetails({
         href={startHref}
         className="fixed z-40 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold tracking-wide text-white shadow-lg transition-opacity hover:opacity-90 md:hidden"
         style={{
-          bottom: "max(1.5rem, env(safe-area-inset-bottom, 0px))",
+          bottom:
+            "calc(7.5rem + max(1.5rem, env(safe-area-inset-bottom, 0px)))",
           right: "max(1.5rem, env(safe-area-inset-right, 0px))",
         }}
         aria-label="Start game"

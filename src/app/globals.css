@@ -77,6 +77,12 @@ body {
   overflow-x: clip;
 }
 
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 body {
   background-color: var(--color-background);
   color: var(--color-on-background);
