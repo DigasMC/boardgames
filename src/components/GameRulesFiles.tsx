@@ -40,36 +40,45 @@ export function GameRulesFiles({
 
   useEffect(() => {
     let cancelled = false;
+    if (seeded.length > 0) {
+      setLoading(false);
+      return;
+    }
 
-    void (async () => {
-      try {
-        if (seeded.length === 0) setLoading(true);
-        const res = await fetch(`/api/bgg/files?bggId=${bggId}`);
-        const data = (await res.json()) as FilesResponse;
-        if (cancelled) return;
+    const loadFiles = () => {
+      void (async () => {
+        try {
+          setLoading(true);
+          const res = await fetch(`/api/bgg/files?bggId=${bggId}`);
+          const data = (await res.json()) as FilesResponse;
+          if (cancelled) return;
 
-        if (!res.ok && !data.ruleFiles) {
-          setError(data.error ?? "Could not load rules files");
+          if (!res.ok && !data.ruleFiles) {
+            setError(data.error ?? "Could not load rules files");
+            setBggFilesUrl(data.bggFilesUrl ?? browseUrl);
+            return;
+          }
+
+          setRuleFiles(data.ruleFiles ?? []);
           setBggFilesUrl(data.bggFilesUrl ?? browseUrl);
-          return;
+          setError(data.error ?? null);
+        } catch (err) {
+          if (!cancelled) {
+            setError(
+              err instanceof Error ? err.message : "Could not load rules files"
+            );
+          }
+        } finally {
+          if (!cancelled) setLoading(false);
         }
+      })();
+    };
 
-        setRuleFiles(data.ruleFiles ?? []);
-        setBggFilesUrl(data.bggFilesUrl ?? browseUrl);
-        setError(data.error ?? null);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Could not load rules files"
-          );
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
+    const handle = window.setTimeout(loadFiles, 400);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(handle);
     };
     // Only re-fetch when the BGG id changes
     // eslint-disable-next-line react-hooks/exhaustive-deps

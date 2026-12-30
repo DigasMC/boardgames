@@ -186,7 +186,7 @@ export function SessionHistoryCard({
           className="flex min-w-0 flex-1 flex-row"
         >
           <CoverImage
-            src={primaryGame?.image_url || primaryGame?.thumbnail_url}
+            src={primaryGame?.thumbnail_url || primaryGame?.image_url}
             alt={primaryGame?.name ?? session.title}
             className="w-24 shrink-0 self-stretch md:w-32"
           >

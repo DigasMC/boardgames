@@ -6,6 +6,11 @@ import {
   type CachedProfile,
   type OfflineMeta,
 } from "./db";
+import {
+  rememberCollection,
+  rememberMe,
+  rememberSessions,
+} from "./memory";
 
 const snapshotListeners = new Set<() => void>();
 
@@ -44,6 +49,7 @@ export async function saveMeSnapshot(me: Omit<CachedMe, "key">) {
   const db = await getOfflineDb();
   const row: CachedMe = { ...me, key: "me" };
   await db.put("profile", row);
+  rememberMe(row);
   await setMeta({
     userId: me.userId,
     collectionId: me.collectionId,
@@ -53,7 +59,9 @@ export async function saveMeSnapshot(me: Omit<CachedMe, "key">) {
 
 export async function readMeSnapshot(): Promise<CachedMe | null> {
   const db = await getOfflineDb();
-  return (await db.get("profile", "me")) ?? null;
+  const row = (await db.get("profile", "me")) ?? null;
+  rememberMe(row);
+  return row;
 }
 
 export async function patchMeProfile(partial: Partial<CachedProfile>) {
@@ -66,8 +74,23 @@ export async function patchMeProfile(partial: Partial<CachedProfile>) {
   };
   const db = await getOfflineDb();
   await db.put("profile", next);
+  rememberMe(next);
   notifySnapshots();
   return next;
+}
+
+function keepLocalGameDetails(
+  incoming: CollectionGame,
+  previous: CollectionGame | undefined
+): CollectionGame {
+  if (!previous) return incoming;
+  return {
+    ...incoming,
+    description: incoming.description ?? previous.description,
+    bgg_files: incoming.bgg_files ?? previous.bgg_files,
+    bgg_files_fetched_at:
+      incoming.bgg_files_fetched_at ?? previous.bgg_files_fetched_at,
+  };
 }
 
 export async function saveCollectionSnapshot(
@@ -75,10 +98,18 @@ export async function saveCollectionSnapshot(
   collectionId?: string | null
 ) {
   const db = await getOfflineDb();
+  const previous = await db.getAll("collection");
+  const previousById = new Map(
+    previous.map((game) => [game.collection_item_id, game])
+  );
+  const merged = games.map((game) =>
+    keepLocalGameDetails(game, previousById.get(game.collection_item_id))
+  );
   const tx = db.transaction("collection", "readwrite");
   await tx.store.clear();
-  await Promise.all(games.map((g) => tx.store.put(g)));
+  await Promise.all(merged.map((g) => tx.store.put(g)));
   await tx.done;
+  rememberCollection(merged);
   if (collectionId !== undefined) {
     await setMeta({ collectionId: collectionId ?? null });
   }
@@ -87,18 +118,22 @@ export async function saveCollectionSnapshot(
 
 export async function readCollectionSnapshot(): Promise<CollectionGame[]> {
   const db = await getOfflineDb();
-  return db.getAll("collection");
+  const games = await db.getAll("collection");
+  rememberCollection(games);
+  return games;
 }
 
 export async function upsertCollectionGame(game: CollectionGame) {
   const db = await getOfflineDb();
   await db.put("collection", game);
+  rememberCollection(await db.getAll("collection"));
   notifySnapshots();
 }
 
 export async function removeCollectionGame(itemId: string) {
   const db = await getOfflineDb();
   await db.delete("collection", itemId);
+  rememberCollection(await db.getAll("collection"));
   notifySnapshots();
 }
 
@@ -144,24 +179,29 @@ export async function saveSessionsSnapshot(sessions: SessionHistoryRow[]) {
   await tx.store.clear();
   await Promise.all(merged.map((s) => tx.store.put(s)));
   await tx.done;
+  rememberSessions(merged);
   notifySnapshots();
 }
 
 export async function readSessionsSnapshot(): Promise<SessionHistoryRow[]> {
   const db = await getOfflineDb();
   const all = await db.getAll("sessions");
-  return sortSessions(all);
+  const sorted = sortSessions(all);
+  rememberSessions(sorted);
+  return sorted;
 }
 
 export async function upsertSession(session: SessionHistoryRow) {
   const db = await getOfflineDb();
   await db.put("sessions", session);
+  rememberSessions(sortSessions(await db.getAll("sessions")));
   notifySnapshots();
 }
 
 export async function removeSession(sessionId: string) {
   const db = await getOfflineDb();
   await db.delete("sessions", sessionId);
+  rememberSessions(sortSessions(await db.getAll("sessions")));
   notifySnapshots();
 }
 

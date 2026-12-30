@@ -9,7 +9,6 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FirstPlayerPickerModal } from "@/components/FirstPlayerPickerModal";
 import { GameCard } from "@/components/GameCard";
 import { SessionRosterEditor } from "@/components/SessionRosterEditor";
-import { createClient } from "@/lib/supabase/client";
 import { coerceScoreValue } from "@/lib/sessions/scores";
 import type {
   Game,
@@ -91,9 +90,15 @@ export default function SessionDetailPage() {
   >({});
 
   useEffect(() => {
-    const supabase = createClient();
-    void supabase.auth.getUser().then(({ data }) => {
-      setCurrentUserId(data.user?.id ?? null);
+    void import("@/lib/offline/mutations").then(async ({ loadMeOfflineAware }) => {
+      const me = await loadMeOfflineAware();
+      if (me?.userId) {
+        setCurrentUserId(me.userId);
+        return;
+      }
+      const { createClient } = await import("@/lib/supabase/client");
+      const { data } = await createClient().auth.getSession();
+      setCurrentUserId(data.session?.user.id ?? null);
     });
   }, []);
 

@@ -14,6 +14,7 @@ import {
 } from "@/components/stats/Charts";
 import { StatKpiGrid } from "@/components/stats/StatKpiGrid";
 import { subscribeSnapshots } from "@/lib/offline/snapshot";
+import { peekMe, peekSessions } from "@/lib/offline/memory";
 import {
   computeStats,
   type StatsFilters,
@@ -28,15 +29,19 @@ const DEFAULT_FILTERS: StatsFilters = {
 };
 
 export function StatisticsView() {
-  const [rows, setRows] = useState<SessionHistoryRow[]>([]);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+  const cachedSessions = peekSessions();
+  const cachedMe = peekMe();
+  const [rows, setRows] = useState<SessionHistoryRow[]>(cachedSessions ?? []);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(
+    cachedMe?.userId ?? null
+  );
+  const [hydrated, setHydrated] = useState(cachedSessions !== null);
   const [filters, setFilters] = useState<StatsFilters>(DEFAULT_FILTERS);
 
   const hydrateFromLocal = useCallback(async () => {
-    const [{ loadSessionsOfflineAware, loadMeOfflineAware }] = await Promise.all([
-      import("@/lib/offline/mutations"),
-    ]);
+    const { loadSessionsOfflineAware, loadMeOfflineAware } = await import(
+      "@/lib/offline/mutations"
+    );
     const [sessions, me] = await Promise.all([
       loadSessionsOfflineAware(),
       loadMeOfflineAware(),

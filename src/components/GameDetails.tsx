@@ -116,6 +116,7 @@ export function GameDetails({
         <CoverImage
           src={image}
           alt={game.name}
+          loading="eager"
           className="h-64 w-full shrink-0 md:h-auto md:w-1/3 md:min-h-[280px]"
           fallback={
             <div className="flex h-full min-h-[256px] items-center justify-center text-on-surface-variant">

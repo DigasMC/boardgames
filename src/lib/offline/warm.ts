@@ -7,6 +7,7 @@ const SHELL_PATHS = [
   "/sessions",
   "/sessions/new",
   "/statistics",
+  "/friends",
   "/games/add",
   "/profile",
 ] as const;
@@ -55,12 +56,22 @@ async function fetchQuiet(url: string, init?: RequestInit): Promise<void> {
 }
 
 function collectImageUrls(game: CollectionGame): string[] {
-  const urls: string[] = [];
-  if (game.image_url) urls.push(game.image_url);
-  if (game.thumbnail_url && game.thumbnail_url !== game.image_url) {
-    urls.push(game.thumbnail_url);
+  const thumb = game.thumbnail_url || game.image_url;
+  return thumb ? [thumb] : [];
+}
+
+function scheduleIdle(task: () => void) {
+  if (typeof window === "undefined") return;
+  const idle = (
+    window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    }
+  ).requestIdleCallback;
+  if (idle) {
+    idle(task, { timeout: 2500 });
+    return;
   }
-  return urls;
+  window.setTimeout(task, 1200);
 }
 
 export type WarmOptions = {
@@ -92,23 +103,21 @@ export async function warmOfflineAssets(
     return false;
   }
 
-  const documentUrls = [
-    ...SHELL_PATHS,
-    ...games.map((g) => `/games/${g.id}`),
-    ...sessions.map((s) => `/sessions/${s.id}`),
-  ];
+  const imageUrls = [...new Set(games.flatMap(collectImageUrls))];
 
-  const imageUrls = [
-    ...new Set(games.flatMap(collectImageUrls)),
-  ];
+  await new Promise<void>((resolve) => {
+    scheduleIdle(() => resolve());
+  });
 
-  await mapPool(documentUrls, CONCURRENCY, (url) =>
+  await mapPool([...SHELL_PATHS], CONCURRENCY, (url) =>
     fetchQuiet(url, {
       headers: { Accept: "text/html" },
     })
   );
 
-  await mapPool(imageUrls, CONCURRENCY, (url) => fetchQuiet(url, { mode: "no-cors" }));
+  await mapPool(imageUrls, CONCURRENCY, (url) =>
+    fetchQuiet(url, { mode: "no-cors" })
+  );
 
   const lastWarm = new Date().toISOString();
   await setMeta({ lastWarm, warmRevision: revision });

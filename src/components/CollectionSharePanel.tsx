@@ -98,19 +98,27 @@ export function CollectionSharePanel({
 
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
-      try {
-        await load();
-      } catch (err) {
+    const run = () => {
+      void load().catch((err) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : "Failed to load");
         }
-      }
-    })();
+      });
+    };
+    // Keep sharing off the first collection paint, then load invite state.
+    const handle = window.setTimeout(run, 600);
     return () => {
       cancelled = true;
+      window.clearTimeout(handle);
     };
   }, [load]);
+
+  useEffect(() => {
+    if (!open || data) return;
+    void load().catch((err) => {
+      setError(err instanceof Error ? err.message : "Failed to load");
+    });
+  }, [open, data, load]);
 
   useEffect(() => {
     if (!open) return;
@@ -215,10 +223,14 @@ export function CollectionSharePanel({
 
   if (!data && !error) {
     return (
-      <div className="inline-flex items-center gap-1.5 rounded-full border border-secondary/10 bg-surface-container-high px-2.5 py-1 text-xs font-bold text-on-surface-variant">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1.5 rounded-full border border-secondary/10 bg-surface-container-high px-2.5 py-1 text-xs font-bold text-on-surface-variant"
+      >
         <Share2 className="size-3.5" aria-hidden />
         {offline ? "Offline" : "Share"}
-      </div>
+      </button>
     );
   }
 

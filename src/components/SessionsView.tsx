@@ -10,6 +10,7 @@ import {
 import { SessionStats } from "@/components/SessionStats";
 import { SessionsPageSkeleton } from "@/components/skeletons";
 import { subscribeSnapshots } from "@/lib/offline/snapshot";
+import { peekMe, peekSessions } from "@/lib/offline/memory";
 
 function countSessionsInMonth(rows: SessionHistoryRow[], monthOffset: number) {
   const now = new Date();
@@ -24,14 +25,18 @@ function countSessionsInMonth(rows: SessionHistoryRow[], monthOffset: number) {
 }
 
 export function SessionsView() {
-  const [rows, setRows] = useState<SessionHistoryRow[]>([]);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+  const cachedSessions = peekSessions();
+  const cachedMe = peekMe();
+  const [rows, setRows] = useState<SessionHistoryRow[]>(cachedSessions ?? []);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(
+    cachedMe?.userId ?? null
+  );
+  const [hydrated, setHydrated] = useState(cachedSessions !== null);
 
   const hydrateFromLocal = useCallback(async () => {
-    const [{ loadSessionsOfflineAware, loadMeOfflineAware }] = await Promise.all([
-      import("@/lib/offline/mutations"),
-    ]);
+    const { loadSessionsOfflineAware, loadMeOfflineAware } = await import(
+      "@/lib/offline/mutations"
+    );
     const [sessions, me] = await Promise.all([
       loadSessionsOfflineAware(),
       loadMeOfflineAware(),

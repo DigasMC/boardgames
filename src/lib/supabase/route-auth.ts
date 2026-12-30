@@ -198,14 +198,19 @@ export async function requireRouteUser(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (claimsError || !userId) {
     return { ok: false, response: unauthorized() };
   }
+  const sessionResult = await supabase.auth.getSession();
+  const sessionUser = sessionResult.data.session?.user ?? null;
+  const user =
+    sessionUser ??
+    ({
+      id: userId,
+      email: typeof claimsData.claims.email === "string" ? claimsData.claims.email : undefined,
+    } as User);
 
   let db: SupabaseClient;
   try {

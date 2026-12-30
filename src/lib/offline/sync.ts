@@ -19,6 +19,9 @@ import { warmOfflineAssets } from "./warm";
 /** How often to re-pull snapshots + warm the offline pack while the app is open. */
 export const PERIODIC_SYNC_MS = 3 * 60 * 60 * 1000;
 
+/** Skip a full pull when the last successful sync is newer than this and nothing is queued. */
+export const SYNC_FRESH_MS = 60 * 1000;
+
 export type SyncState = {
   syncing: boolean;
   warming: boolean;
@@ -242,8 +245,8 @@ export async function pullSnapshots(): Promise<{
   const me = await pullMe();
 
   const [collectionRes, sessionsRes] = await Promise.all([
-    fetch("/api/collection"),
-    fetch("/api/sessions"),
+    fetch("/api/collection?summary=1"),
+    fetch("/api/sessions?summary=1"),
   ]);
 
   if (collectionRes.status === 401 || sessionsRes.status === 401) {
@@ -300,7 +303,15 @@ export async function flushOutbox(): Promise<void> {
         emit();
       }
 
-      await pullSnapshots();
+      const meta = await getMeta();
+      const lastSyncMs = meta.lastSync ? Date.parse(meta.lastSync) : 0;
+      const fresh =
+        ops.length === 0 &&
+        Number.isFinite(lastSyncMs) &&
+        Date.now() - lastSyncMs < SYNC_FRESH_MS;
+      if (!fresh) {
+        await pullSnapshots();
+      }
       state = { ...state, lastError: null };
     } catch (err) {
       state = {
