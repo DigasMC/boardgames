@@ -79,7 +79,7 @@ body {
 
 @media (max-width: 767px) {
   html {
-    scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

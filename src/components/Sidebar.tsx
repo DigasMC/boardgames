@@ -271,21 +271,33 @@ export function Sidebar() {
         aria-label="Main"
       >
         <div className="relative">
-          <ul className="mx-auto flex h-16 w-full items-stretch">
+          <ul className="mx-auto flex h-[4.5rem] w-full items-stretch">
             <MobileNavItem item={mobileNav[0]!} pathname={pathname} />
             <MobileNavItem item={mobileNav[1]!} pathname={pathname} />
-            <li className="w-[4.5rem] shrink-0" aria-hidden />
+            <li className="relative w-[4.75rem] shrink-0">
+              <Link
+                href="/sessions/new"
+                aria-label="Create session"
+                aria-current={createActive ? "page" : undefined}
+                className={`flex h-full flex-col items-center justify-center gap-0.5 text-center text-[11px] font-semibold leading-tight tracking-wide ${
+                  createActive ? "text-accent" : "text-on-surface-variant"
+                }`}
+              >
+                <span className="absolute left-1/2 top-0 z-10 inline-flex size-12 -translate-x-1/2 -translate-y-2 items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_14px_rgba(100,63,25,0.28)] ring-[3px] ring-background transition-transform duration-200 hover:scale-105 hover:bg-[#ff933f] active:scale-95">
+                  <Play
+                    className="size-5 translate-x-px"
+                    fill="currentColor"
+                    strokeWidth={0}
+                    aria-hidden
+                  />
+                </span>
+                <span className="size-5" aria-hidden />
+                <span className="relative">Play</span>
+              </Link>
+            </li>
             <MobileNavItem item={mobileNav[2]!} pathname={pathname} />
             <MobileNavItem item={mobileNav[3]!} pathname={pathname} />
           </ul>
-          <Link
-            href="/sessions/new"
-            aria-label="Create session"
-            aria-current={createActive ? "page" : undefined}
-            className="absolute left-1/2 top-0 z-10 inline-flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_14px_rgba(100,63,25,0.28)] ring-[3px] ring-background transition-transform duration-200 hover:scale-105 hover:bg-[#ff933f] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-          >
-            <Play className="size-6 translate-x-px" fill="currentColor" strokeWidth={0} aria-hidden />
-          </Link>
         </div>
       </nav>
     </>
