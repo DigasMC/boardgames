@@ -21,12 +21,12 @@ function ChartCard({
   emptyMessage?: string;
 }) {
   return (
-    <section className="card-shadow rounded-xl border border-outline-variant/20 bg-surface p-5 md:p-6">
-      <h3 className="mb-4 font-[family-name:var(--font-headline)] text-lg font-semibold text-primary">
+    <section className="card-shadow rounded-lg border border-outline-variant/20 bg-surface p-3 md:rounded-xl md:p-5">
+      <h3 className="mb-2 font-[family-name:var(--font-headline)] text-sm font-semibold text-primary md:mb-4 md:text-lg">
         {title}
       </h3>
       {empty ? (
-        <p className="py-8 text-center text-sm text-on-surface-variant">
+        <p className="py-4 text-center text-xs text-on-surface-variant md:py-8 md:text-sm">
           {emptyMessage}
         </p>
       ) : (
@@ -126,8 +126,8 @@ export function WinLossDonut({
   losses: number;
 }) {
   const total = wins + losses;
-  const size = 180;
-  const stroke = 22;
+  const size = 132;
+  const stroke = 16;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const winLen = total > 0 ? (wins / total) * c : 0;
@@ -135,7 +135,7 @@ export function WinLossDonut({
 
   return (
     <ChartCard title="Win / loss" empty={total === 0}>
-      <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-8">
+      <div className="flex items-center justify-center gap-4 sm:gap-8">
         <svg
           width={size}
           height={size}
@@ -181,7 +181,7 @@ export function WinLossDonut({
             y={size / 2 - 4}
             textAnchor="middle"
             fill={PRIMARY}
-            fontSize={28}
+            fontSize={24}
             fontWeight={700}
           >
             {total > 0 ? `${Math.round((wins / total) * 100)}%` : "—"}
@@ -235,7 +235,7 @@ export function HorizontalRankChart({
       empty={items.length === 0}
       emptyMessage={emptyLabel}
     >
-      <ul className="space-y-3">
+      <ul className="space-y-2 md:space-y-3">
         {items.map((item, index) => {
           const pct = (item.count / max) * 100;
           return (
