@@ -2,19 +2,18 @@ import { Skeleton } from "./Skeleton";
 
 function KpiSkeleton() {
   return (
-    <div className="card-shadow relative overflow-hidden rounded-xl border border-outline-variant/20 bg-gradient-to-br from-surface-container-low to-white p-4 md:p-5">
-      <Skeleton className="mb-2 h-3 w-20" />
-      <Skeleton className="mb-2 h-9 w-16" />
-      <Skeleton className="h-3 w-28" />
+    <div className="card-shadow relative overflow-hidden rounded-lg border border-outline-variant/20 bg-gradient-to-br from-surface-container-low to-white p-2.5 md:rounded-xl md:p-4">
+      <Skeleton className="mb-1 h-2.5 w-12 md:h-3 md:w-20" />
+      <Skeleton className="h-6 w-10 md:h-8 md:w-16" />
     </div>
   );
 }
 
 function ChartSkeleton() {
   return (
-    <div className="card-shadow rounded-xl border border-outline-variant/20 bg-surface p-5 md:p-6">
-      <Skeleton className="mb-4 h-6 w-40" />
-      <Skeleton className="h-44 w-full rounded-lg" />
+    <div className="card-shadow rounded-lg border border-outline-variant/20 bg-surface p-3 md:rounded-xl md:p-5">
+      <Skeleton className="mb-2 h-4 w-28 md:mb-4 md:h-6 md:w-40" />
+      <Skeleton className="h-28 w-full rounded-lg md:h-44" />
     </div>
   );
 }
@@ -26,34 +25,23 @@ export function StatisticsPageSkeleton() {
       aria-busy="true"
       aria-label="Loading statistics"
     >
-      <div className="mb-8 flex flex-col gap-2 md:mb-10">
-        <Skeleton className="h-10 w-48 md:h-12 md:w-64" />
-        <Skeleton className="h-5 w-full max-w-md" />
+      <div className="mb-3 flex flex-col gap-2 md:mb-8">
+        <Skeleton className="h-8 w-40 md:h-12 md:w-64" />
       </div>
 
-      <div className="mb-8 rounded-xl border border-outline-variant/20 bg-surface-container-low p-4 md:p-5">
-        <Skeleton className="mb-4 h-5 w-20" />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-          <Skeleton className="h-10 w-full rounded-lg" />
-        </div>
+      <Skeleton className="mb-3 h-9 w-full rounded-lg" />
+      <Skeleton className="mb-3 h-16 w-full rounded-lg" />
+
+      <div className="mb-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <ChartSkeleton />
+        <ChartSkeleton />
       </div>
 
-      <section className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+      <section className="grid grid-cols-4 gap-1.5 md:gap-3">
         {Array.from({ length: 8 }).map((_, i) => (
           <KpiSkeleton key={i} />
         ))}
       </section>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <ChartSkeleton />
-        <ChartSkeleton />
-        <ChartSkeleton />
-        <ChartSkeleton />
-      </div>
     </div>
   );
 }
