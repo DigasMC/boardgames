@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Pencil, Users, X } from "lucide-react";
+import { Bot, ChevronRight, Pencil, Trash2, Users, X } from "lucide-react";
 import { AgentsMcpPanel } from "@/components/AgentsMcpPanel";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ProfilePageSkeleton } from "@/components/skeletons";
@@ -56,6 +56,9 @@ export function ProfileForm() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [settingsPanel, setSettingsPanel] = useState<
+    "bgg" | "agents" | "delete" | null
+  >(null);
   const editingRef = useRef(editing);
   editingRef.current = editing;
 
@@ -360,8 +363,8 @@ export function ProfileForm() {
       </div>
 
       <div className="card-shadow flex flex-col gap-6 rounded-xl border border-secondary/10 bg-surface p-6 md:p-8">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
             {avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -385,17 +388,18 @@ export function ProfileForm() {
               {username ? (
                 <p className="truncate text-sm text-primary">@{username}</p>
               ) : null}
-              <p className="truncate text-sm text-on-surface-variant">{email}</p>
+              <p className="break-all text-sm text-on-surface-variant">{email}</p>
             </div>
           </div>
           {!editing ? (
             <button
               type="button"
               onClick={startEditing}
-              className="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-bold text-primary transition-colors hover:bg-surface-container-high"
+              aria-label="Edit profile"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-primary transition-colors hover:bg-surface-container-high md:h-auto md:w-auto md:gap-2 md:px-3 md:py-2 md:text-sm md:font-bold"
             >
               <Pencil className="size-4" />
-              Edit
+              <span className="hidden md:inline">Edit</span>
             </button>
           ) : null}
         </div>
@@ -512,53 +516,58 @@ export function ProfileForm() {
         )}
       </div>
 
-      <div className="card-shadow rounded-xl border border-secondary/10 bg-surface p-6 md:p-8">
-        <h2 className="font-[family-name:var(--font-headline)] text-xl font-bold text-primary">
-          BoardGameGeek
-        </h2>
-        <p className="mt-2 text-sm text-on-surface-variant">
-          Import owned games from your public BoardGameGeek collection. Existing
-          titles are kept; nothing is removed. Requires an internet connection.
-        </p>
-        <form
-          onSubmit={onImportBggCollection}
-          className="mt-4 flex flex-col gap-4"
+      <div className="card-shadow overflow-hidden rounded-xl border border-secondary/10 bg-surface">
+        <button
+          type="button"
+          onClick={() => setSettingsPanel("bgg")}
+          className="flex w-full items-center justify-between gap-3 px-6 py-4 text-left transition-colors hover:bg-surface-container-low md:px-8"
         >
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-semibold text-on-surface-variant">
-              BGG username
+          <span>
+            <span className="block font-[family-name:var(--font-headline)] text-lg font-bold text-primary">
+              BoardGameGeek
             </span>
-            <input
-              type="text"
-              value={bggUsername}
-              onChange={(e) => setBggUsername(e.target.value)}
-              placeholder="Your BoardGameGeek username"
-              autoComplete="username"
-              disabled={bggImportLoading}
-              className="rounded-md bg-surface-container px-3 py-2 text-on-surface outline-none ring-primary focus:ring-1 disabled:opacity-60"
-            />
-          </label>
-          {bggError && (
-            <p className="rounded-md bg-error-container px-3 py-2 text-sm text-on-error-container">
-              {bggError}
-            </p>
-          )}
-          {bggMessage && (
-            <p className="rounded-md bg-primary-container/40 px-3 py-2 text-sm text-on-surface">
-              {bggMessage}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={bggImportLoading}
-            className="rounded-lg bg-primary px-4 py-3 font-bold text-on-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-md active:translate-y-0 active:opacity-100 disabled:opacity-60"
-          >
-            {bggImportLoading ? "Importing…" : "Import collection"}
-          </button>
-        </form>
+            <span className="mt-0.5 block text-sm text-on-surface-variant">
+              Import owned games from your public collection.
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-on-surface-variant" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setSettingsPanel("agents")}
+          className="flex w-full items-center justify-between gap-3 border-t border-outline-variant/20 px-6 py-4 text-left transition-colors hover:bg-surface-container-low md:px-8"
+        >
+          <span>
+            <span className="block font-[family-name:var(--font-headline)] text-lg font-bold text-primary">
+              AI Agents
+            </span>
+            <span className="mt-0.5 flex items-center gap-1.5 text-sm text-on-surface-variant">
+              <Bot className="size-3.5" aria-hidden />
+              Connect Claude.ai, Cursor, or another MCP host.
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-on-surface-variant" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setDeleteError(null);
+            setSettingsPanel("delete");
+          }}
+          className="flex w-full items-center justify-between gap-3 border-t border-outline-variant/20 px-6 py-4 text-left transition-colors hover:bg-surface-container-low md:px-8"
+        >
+          <span>
+            <span className="flex items-center gap-1.5 font-[family-name:var(--font-headline)] text-lg font-bold text-primary">
+              <Trash2 className="size-4" aria-hidden />
+              Account deletion
+            </span>
+            <span className="mt-0.5 block text-sm text-on-surface-variant">
+              Permanently delete your Tablist account and data.
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-on-surface-variant" />
+        </button>
       </div>
-
-      <AgentsMcpPanel />
 
       {canChangePassword ? (
         <div className="card-shadow rounded-xl border border-secondary/10 bg-surface p-6 md:p-8">
@@ -578,31 +587,118 @@ export function ProfileForm() {
         </div>
       ) : null}
 
-      <div className="card-shadow rounded-xl border border-error-container/40 bg-surface p-6 md:p-8">
-        <h2 className="font-[family-name:var(--font-headline)] text-xl font-bold text-primary">
-          Delete account
-        </h2>
-        <p className="mt-2 text-sm text-on-surface-variant">
-          Permanently delete your Tablist account, collection, friendships, and
-          sessions you hosted. This cannot be undone. Guest names you left on
-          other people&apos;s sessions may remain as plain text.
-        </p>
-        {deleteError ? (
-          <p className="mt-3 rounded-md bg-error-container px-3 py-2 text-sm text-on-error-container">
-            {deleteError}
-          </p>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => {
-            setDeleteError(null);
-            setDeleteOpen(true);
-          }}
-          className="mt-4 rounded-lg bg-accent px-4 py-3 font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-md active:translate-y-0 active:opacity-100"
-        >
-          Delete account
-        </button>
-      </div>
+      {settingsPanel ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-primary/40"
+            onClick={() => {
+              if (!bggImportLoading && !deleteLoading) setSettingsPanel(null);
+            }}
+            aria-hidden
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-settings-title"
+            className="relative z-[70] flex max-h-[min(90vh,44rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-secondary/10 bg-surface shadow-lg"
+          >
+            <div className="flex shrink-0 items-center justify-between border-b border-outline-variant/20 px-6 py-4">
+              <h3
+                id="profile-settings-title"
+                className="font-[family-name:var(--font-headline)] text-lg font-semibold text-primary"
+              >
+                {settingsPanel === "bgg"
+                  ? "BoardGameGeek"
+                  : settingsPanel === "agents"
+                    ? "AI Agents"
+                    : "Account deletion"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSettingsPanel(null)}
+                disabled={bggImportLoading || deleteLoading}
+                aria-label="Close"
+                className="rounded-lg p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high disabled:opacity-60"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+            <div className="overflow-y-auto px-6 py-5">
+              {settingsPanel === "bgg" ? (
+                <>
+                  <p className="text-sm text-on-surface-variant">
+                    Import owned games from your public BoardGameGeek
+                    collection. Existing titles are kept; nothing is removed.
+                    Requires an internet connection.
+                  </p>
+                  <form
+                    onSubmit={onImportBggCollection}
+                    className="mt-4 flex flex-col gap-4"
+                  >
+                    <label className="flex flex-col gap-1 text-sm">
+                      <span className="font-semibold text-on-surface-variant">
+                        BGG username
+                      </span>
+                      <input
+                        type="text"
+                        value={bggUsername}
+                        onChange={(e) => setBggUsername(e.target.value)}
+                        placeholder="Your BoardGameGeek username"
+                        autoComplete="username"
+                        disabled={bggImportLoading}
+                        className="rounded-md bg-surface-container px-3 py-2 text-on-surface outline-none ring-primary focus:ring-1 disabled:opacity-60"
+                      />
+                    </label>
+                    {bggError && (
+                      <p className="rounded-md bg-error-container px-3 py-2 text-sm text-on-error-container">
+                        {bggError}
+                      </p>
+                    )}
+                    {bggMessage && (
+                      <p className="rounded-md bg-primary-container/40 px-3 py-2 text-sm text-on-surface">
+                        {bggMessage}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={bggImportLoading}
+                      className="rounded-lg bg-primary px-4 py-3 font-bold text-on-primary shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-md active:translate-y-0 active:opacity-100 disabled:opacity-60"
+                    >
+                      {bggImportLoading ? "Importing…" : "Import collection"}
+                    </button>
+                  </form>
+                </>
+              ) : null}
+              {settingsPanel === "agents" ? <AgentsMcpPanel embedded /> : null}
+              {settingsPanel === "delete" ? (
+                <>
+                  <p className="text-sm text-on-surface-variant">
+                    Permanently delete your Tablist account, collection,
+                    friendships, and sessions you hosted. This cannot be undone.
+                    Guest names you left on other people&apos;s sessions may
+                    remain as plain text.
+                  </p>
+                  {deleteError ? (
+                    <p className="mt-3 rounded-md bg-error-container px-3 py-2 text-sm text-on-error-container">
+                      {deleteError}
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeleteOpen(true);
+                    }}
+                    className="mt-4 rounded-lg bg-accent px-4 py-3 font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90 hover:shadow-md active:translate-y-0 active:opacity-100"
+                  >
+                    Delete account
+                  </button>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={deleteOpen}

@@ -48,7 +48,7 @@ function tabToClient(tab: ConnectTab): McpClientKind {
   return "other";
 }
 
-export function AgentsMcpPanel() {
+export function AgentsMcpPanel({ embedded = false }: { embedded?: boolean }) {
   const [tokens, setTokens] = useState<TokenRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -169,12 +169,20 @@ export function AgentsMcpPanel() {
   const activeTokens = tokens.filter((t) => t.active);
 
   return (
-    <div className="card-shadow rounded-xl border border-secondary/10 bg-surface p-6 md:p-8">
+    <div
+      className={
+        embedded
+          ? ""
+          : "card-shadow rounded-xl border border-secondary/10 bg-surface p-6 md:p-8"
+      }
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-[family-name:var(--font-headline)] text-xl font-bold text-primary">
-            Agents
-          </h2>
+          {embedded ? null : (
+            <h2 className="font-[family-name:var(--font-headline)] text-xl font-bold text-primary">
+              Agents
+            </h2>
+          )}
           <p className="mt-2 text-sm text-on-surface-variant">
             Create a{" "}
             <code className="rounded bg-surface-container px-1">tab_</code>{" "}
