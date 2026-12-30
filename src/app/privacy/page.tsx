@@ -139,12 +139,18 @@ export default function PrivacyPage() {
           <li>
             Signed-in users may see basic profile identity (username, display
             name, avatar) for discoverability (for example, adding friends or
-            players).
+            players). Friend search does not list private profiles except by
+            exact username, an existing friend request, or an accepted
+            friendship.
           </li>
           <li>
-            If you turn on a <strong>public profile</strong>, other signed-in
-            users can also see your collection and play statistics on your
-            profile page.
+            If your profile is <strong>private</strong>, accepted friends can
+            see your collection and play statistics. Other people cannot.
+          </li>
+          <li>
+            If you turn on a <strong>public profile</strong>, anyone can see
+            your collection and play statistics on your profile page, including
+            people who are not signed in.
           </li>
           <li>
             Friend search may match against username, display name, or email

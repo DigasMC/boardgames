@@ -1,18 +1,65 @@
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { normalizeGameText } from "@/lib/htmlEntities";
+import {
+  canSeePrivateProfilePlaceholder,
+  canViewProfile,
+} from "@/lib/profile/visibility";
 import { createClient } from "@/lib/supabase/server";
 import type { Game, PlayStats } from "@/types/database";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 type Params = { params: Promise<{ username: string }> };
 
-export async function GET(_request: Request, { params }: Params) {
+function bearerToken(request: Request): string | null {
+  const header = request.headers.get("authorization");
+  if (!header) return null;
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  return match?.[1]?.trim() || null;
+}
+
+async function createRequestClient(request: Request): Promise<{
+  supabase: SupabaseClient;
+  user: User | null;
+}> {
+  const token = bearerToken(request);
+  if (token && !token.startsWith("tab_")) {
+    const supabase = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      }
+    );
+    const {
+      data: { user },
+    } = await supabase.auth.getUser(token);
+    return { supabase, user };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  return { supabase, user };
+}
+
+async function areAcceptedFriends(
+  supabase: SupabaseClient,
+  viewerId: string,
+  ownerId: string
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("are_friends", {
+    a: viewerId,
+    b: ownerId,
+  });
+  if (error) return false;
+  return Boolean(data);
+}
+
+export async function GET(request: Request, { params }: Params) {
+  const { supabase, user } = await createRequestClient(request);
 
   const { username: raw } = await params;
   const username = raw.trim().toLowerCase();
@@ -33,40 +80,48 @@ export async function GET(_request: Request, { params }: Params) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const isSelf = profile.id === user.id;
+  const isSelf = Boolean(user && profile.id === user.id);
   const isPublic = Boolean(profile.is_public);
+  const areFriends =
+    user && !isSelf
+      ? await areAcceptedFriends(supabase, user.id, profile.id)
+      : false;
 
-  if (!isSelf && !isPublic) {
-    return NextResponse.json({
-      profile: {
-        id: profile.id,
-        username: profile.username,
-        display_name: profile.display_name,
-        avatar_url: profile.avatar_url,
-        is_public: false,
-      },
-      private: true,
-      collection: [],
-      stats: null,
-    });
+  const viewer = {
+    viewerId: user?.id ?? null,
+    ownerId: profile.id,
+    isPublic,
+    areFriends,
+  };
+
+  if (!canViewProfile(viewer)) {
+    if (canSeePrivateProfilePlaceholder(viewer)) {
+      return NextResponse.json({
+        profile: {
+          id: profile.id,
+          username: profile.username,
+          display_name: profile.display_name,
+          avatar_url: profile.avatar_url,
+          is_public: false,
+        },
+        private: true,
+        collection: [],
+        stats: null,
+      });
+    }
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const { data: membership } = await supabase
-    .from("collection_members")
-    .select("collection_id")
-    .eq("user_id", profile.id)
-    .maybeSingle();
+  const { data: collectionIdRaw, error: collectionError } = await supabase.rpc(
+    "visible_profile_collection_id",
+    { target: profile.id }
+  );
 
-  let collectionId = membership?.collection_id as string | undefined;
-  if (!collectionId) {
-    const { data: collections } = await supabase
-      .from("collections")
-      .select("id")
-      .eq("user_id", profile.id)
-      .order("created_at", { ascending: true })
-      .limit(1);
-    collectionId = collections?.[0]?.id;
+  if (collectionError) {
+    return NextResponse.json({ error: collectionError.message }, { status: 500 });
   }
+
+  const collectionId = (collectionIdRaw as string | null) ?? undefined;
   let collection: Array<
     Game & {
       collection_item_id: string;

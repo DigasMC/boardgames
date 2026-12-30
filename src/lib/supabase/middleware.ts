@@ -52,6 +52,7 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/swe-worker") ||
     path.startsWith("/widgets/") ||
     path.startsWith("/reel/") ||
+    path.startsWith("/u/") ||
     isAuthRoute ||
     path.startsWith("/auth/callback") ||
     path.startsWith("/_next") ||
