@@ -283,7 +283,7 @@ export function Sidebar() {
                   createActive ? "text-accent" : "text-on-surface-variant"
                 }`}
               >
-                <span className="absolute left-1/2 top-0 z-10 inline-flex size-12 -translate-x-1/2 -translate-y-2 items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_14px_rgba(100,63,25,0.28)] ring-[3px] ring-background transition-transform duration-200 hover:scale-105 hover:bg-[#ff933f] active:scale-95">
+                <span className="absolute left-1/2 top-0 z-10 inline-flex size-12 -translate-x-1/2 -translate-y-3.5 items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_14px_rgba(100,63,25,0.28)] ring-[3px] ring-background transition-transform duration-200 hover:scale-105 hover:bg-[#ff933f] active:scale-95">
                   <Play
                     className="size-5 translate-x-px"
                     fill="currentColor"
