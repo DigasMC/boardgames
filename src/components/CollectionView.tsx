@@ -15,6 +15,7 @@ import { RandomGamePickerModal } from "@/components/RandomGamePickerModal";
 import { CollectionPageSkeleton } from "@/components/skeletons";
 import { matchesCollectionFilters } from "@/lib/collection/filters";
 import { subscribeSnapshots } from "@/lib/offline/snapshot";
+import { peekCollection } from "@/lib/offline/memory";
 
 function matchesFilters(game: CollectionGame, filters: CollectionFiltersState) {
   return matchesCollectionFilters(game, {
@@ -36,8 +37,9 @@ export function CollectionView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const autoRandomHandled = useRef(false);
-  const [items, setItems] = useState<CollectionGame[]>([]);
-  const [hydrated, setHydrated] = useState(false);
+  const cachedItems = peekCollection();
+  const [items, setItems] = useState<CollectionGame[]>(cachedItems ?? []);
+  const [hydrated, setHydrated] = useState(cachedItems !== null);
   const [filters, setFilters] = useState<CollectionFiltersState>({
     players: null,
     maxPlaytime: 180,
@@ -52,9 +54,7 @@ export function CollectionView() {
   const [sharedLibrary, setSharedLibrary] = useState(false);
 
   const hydrateFromLocal = useCallback(async () => {
-    const { loadCollectionOfflineAware } = await import(
-      "@/lib/offline/mutations"
-    );
+    const { loadCollectionOfflineAware } = await import("@/lib/offline/mutations");
     const next = await loadCollectionOfflineAware();
     setItems(next);
     setHydrated(true);

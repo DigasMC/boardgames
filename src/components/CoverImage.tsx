@@ -17,31 +17,33 @@ export function CoverImage({
   className = "",
   children,
   fallback,
-  loading,
+  loading = "lazy",
   referrerPolicy,
   onError,
 }: CoverImageProps) {
   return (
-    <div className={`relative overflow-hidden bg-surface-container ${className}`}>
+    <div
+      className={`relative overflow-hidden bg-surface-container ${className}`}
+      style={
+        src
+          ? {
+              backgroundImage: `url(${JSON.stringify(src)})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+            }
+          : undefined
+      }
+    >
       {src ? (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt=""
-            aria-hidden
-            className="absolute inset-0 h-full w-full scale-110 object-cover blur-md"
-            loading={loading}
-            referrerPolicy={referrerPolicy}
-            onError={onError}
-          />
-          <div className="absolute inset-0 bg-white/30" aria-hidden />
+          <div className="absolute inset-0 bg-white/30 backdrop-blur-md" aria-hidden />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
             alt={alt}
             className="absolute inset-0 z-[1] h-full w-full object-contain"
             loading={loading}
+            decoding="async"
             referrerPolicy={referrerPolicy}
             onError={onError}
           />

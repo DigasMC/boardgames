@@ -183,6 +183,8 @@ export function getOfflineDb() {
 }
 
 export async function clearOfflineData() {
+  const { clearMemorySnapshots } = await import("./memory");
+  clearMemorySnapshots();
   const db = await getOfflineDb();
   const tx = db.transaction(
     ["meta", "profile", "collection", "sessions", "outbox"],

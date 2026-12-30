@@ -8,6 +8,7 @@ import {
 } from "@/lib/sessions/scores";
 import { requireRouteUser, requireScopes } from "@/lib/supabase/route-auth";
 import type { Game, SessionPlayerInput, SessionStatus } from "@/types/database";
+import { SESSION_SUMMARY_SELECT, wantsSummary } from "@/lib/games/fields";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type SessionWithGames = {
@@ -440,9 +441,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ session: normalizeSessionGames(data) });
   }
 
+  const sessionSelect = wantsSummary(url) ? SESSION_SUMMARY_SELECT : SESSION_SELECT;
+
   let query = client
     .from("sessions")
-    .select(SESSION_SELECT)
+    .select(sessionSelect)
     .order("session_date", { ascending: false });
 
   if (authMethod === "pat") {
@@ -470,7 +473,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  let all = (data ?? []).map((s) => normalizeSessionGames(s));
+  let all = ((data ?? []) as unknown as SessionWithGames[]).map((s) =>
+    normalizeSessionGames(s)
+  );
 
   // Cookie/JWT list may include non-hosted sessions via RLS; title filter already applied.
   // Extra defensive title filter for clients that ignore ilike.

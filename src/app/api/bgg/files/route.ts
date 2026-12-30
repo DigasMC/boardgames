@@ -29,10 +29,8 @@ function asFileArray(value: unknown): BggGameFile[] {
 
 export async function GET(request: Request) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
+  const { data: claimsData } = await supabase.auth.getClaims();
+  if (!claimsData?.claims?.sub) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

@@ -64,7 +64,7 @@ export function GameCard({
         ? `${game.min_playtime}-${game.max_playtime}m`
         : "—";
 
-  const image = game.image_url || game.thumbnail_url;
+  const image = game.thumbnail_url || game.image_url;
   const rowOnly = layout === "row";
   const linkHref =
     href === null ? null : (href ?? (game.id ? `/games/${game.id}` : null));

@@ -8,6 +8,10 @@ import {
 import { normalizeGameText } from "@/lib/htmlEntities";
 import { requireRouteUser, requireScopes } from "@/lib/supabase/route-auth";
 import type { CollectionGame, Game } from "@/types/database";
+import {
+  COLLECTION_SUMMARY_SELECT,
+  wantsSummary,
+} from "@/lib/games/fields";
 
 function parseListFilters(url: URL): CollectionFilterInput {
   const search = url.searchParams.get("search")?.trim() || undefined;
@@ -98,9 +102,14 @@ export async function GET(request: Request) {
 
   try {
     const collectionId = await ensureCollection(db, user.id);
+    const summary = wantsSummary(url);
     const { data, error } = await db
       .from("collection_items")
-      .select("id, notes, is_wishlist, game:games(*)")
+      .select(
+        summary
+          ? COLLECTION_SUMMARY_SELECT
+          : "id, notes, is_wishlist, game:games(*)"
+      )
       .eq("collection_id", collectionId)
       .order("added_at", { ascending: false });
 
@@ -109,7 +118,7 @@ export async function GET(request: Request) {
     }
 
     const all = mapCollectionRows(
-      (data ?? []) as Array<{
+      (data ?? []) as unknown as Array<{
         id: string;
         notes: string | null;
         is_wishlist: boolean;

@@ -54,6 +54,33 @@ function Avatar({
   );
 }
 
+const FRIENDS_CACHE_KEY = "tablist-friends-cache";
+
+function readFriendsCache(): {
+  friends: FriendsPayload;
+  share: SharePayload | null;
+} | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(FRIENDS_CACHE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as { friends: FriendsPayload; share: SharePayload | null };
+  } catch {
+    return null;
+  }
+}
+
+function writeFriendsCache(friends: FriendsPayload, share: SharePayload | null) {
+  try {
+    window.localStorage.setItem(
+      FRIENDS_CACHE_KEY,
+      JSON.stringify({ friends, share })
+    );
+  } catch {
+    // Cache is best-effort.
+  }
+}
+
 function labelFor(user: {
   display_name: string | null;
   username: string | null;
@@ -83,14 +110,22 @@ export function FriendsView() {
     if (!friendsRes.ok) {
       throw new Error(friendsJson.error || "Failed to load friends");
     }
-    setData(friendsJson as FriendsPayload);
+    const friendsPayload = friendsJson as FriendsPayload;
+    setData(friendsPayload);
+    let sharePayload: SharePayload | null = null;
     if (shareRes.ok) {
-      const shareJson = (await shareRes.json()) as SharePayload;
-      setShare(shareJson);
+      sharePayload = (await shareRes.json()) as SharePayload;
+      setShare(sharePayload);
     }
+    writeFriendsCache(friendsPayload, sharePayload);
   }, []);
 
   useEffect(() => {
+    const cached = readFriendsCache();
+    if (cached) {
+      setData(cached.friends);
+      setShare(cached.share);
+    }
     let cancelled = false;
     void (async () => {
       try {
