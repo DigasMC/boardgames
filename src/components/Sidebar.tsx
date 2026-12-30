@@ -2,17 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type ComponentType } from "react";
+import { type ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   History,
   Library,
   LogOut,
-  Menu,
   User,
   Users,
-  X,
   type LucideProps,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -23,13 +21,29 @@ import { SyncStatus } from "@/components/SyncStatus";
 const nav: {
   href: string;
   label: string;
+  shortLabel: string;
   icon: ComponentType<LucideProps>;
 }[] = [
-  { href: "/collection", label: "My Collection", icon: Library },
-  { href: "/sessions", label: "Recent Sessions", icon: History },
-  { href: "/statistics", label: "Statistics", icon: BarChart3 },
-  { href: "/friends", label: "Friends", icon: Users },
-  { href: "/profile", label: "Profile", icon: User },
+  {
+    href: "/collection",
+    label: "My Collection",
+    shortLabel: "Collection",
+    icon: Library,
+  },
+  {
+    href: "/sessions",
+    label: "Recent Sessions",
+    shortLabel: "Sessions",
+    icon: History,
+  },
+  {
+    href: "/statistics",
+    label: "Statistics",
+    shortLabel: "Statistics",
+    icon: BarChart3,
+  },
+  { href: "/friends", label: "Friends", shortLabel: "Friends", icon: Users },
+  { href: "/profile", label: "Profile", shortLabel: "Profile", icon: User },
 ];
 
 function isNavActive(pathname: string, href: string) {
@@ -50,14 +64,10 @@ function isNavActive(pathname: string, href: string) {
 
 function NavPanel({
   pathname,
-  onNavigate,
   onSignOut,
-  showClose,
 }: {
   pathname: string;
-  onNavigate?: () => void;
   onSignOut: () => void;
-  showClose?: boolean;
 }) {
   return (
     <>
@@ -80,20 +90,9 @@ function NavPanel({
             Game Night Ready
           </p>
         </div>
-        {showClose ? (
-          <button
-            type="button"
-            onClick={onNavigate}
-            aria-label="Close menu"
-            className="rounded-lg p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high"
-          >
-            <X className="size-6" />
-
-          </button>
-        ) : null}
       </div>
 
-      <MainActions onNavigate={onNavigate} />
+      <MainActions />
 
       <div className="flex flex-1 flex-col gap-2">
         {nav.map((item) => {
@@ -103,7 +102,6 @@ function NavPanel({
             <Link
               key={item.href}
               href={item.href}
-              onClick={onNavigate}
               className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold tracking-wide transition-all ${
                 active
                   ? "bg-surface-container-high text-primary"
@@ -126,7 +124,6 @@ function NavPanel({
           className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm font-semibold tracking-wide text-on-surface-variant transition-all hover:bg-surface-container-high"
         >
           <LogOut className="size-6" />
-
           Sign out
         </button>
       </div>
@@ -137,39 +134,12 @@ function NavPanel({
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   async function signOut() {
-    setOpen(false);
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/login");
     router.refresh();
-  }
-
-  function closeMenu() {
-    setOpen(false);
   }
 
   return (
@@ -199,46 +169,39 @@ export function Sidebar() {
           </Link>
           <div className="flex items-center gap-2">
             <MainActions icons />
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              aria-label="Open menu"
-              aria-expanded={open}
-              className="rounded-lg p-1 text-on-surface-variant transition-colors hover:bg-surface-container-high"
-            >
-              <Menu className="size-6" />
-            </button>
           </div>
         </div>
       </header>
 
-      <div
-        className={`fixed inset-0 z-[60] overflow-hidden md:hidden ${
-          open ? "" : "pointer-events-none"
-        }`}
-      >
-        <div
-          className={`absolute inset-0 bg-black/40 transition-opacity ${
-            open ? "opacity-100" : "opacity-0"
-          }`}
-          onClick={closeMenu}
-          aria-hidden={!open}
-        />
-
       <nav
-        className={`absolute left-0 top-0 flex h-full w-64 flex-col gap-2 overflow-y-auto border-r border-outline-variant/20 bg-surface-container-low p-6 shadow-md transition-transform duration-300 ease-out ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
-        aria-hidden={!open}
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-outline-variant/20 bg-background pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_16px_rgba(27,28,25,0.06)] md:hidden"
+        aria-label="Main"
       >
-        <NavPanel
-          pathname={pathname}
-          onNavigate={closeMenu}
-          onSignOut={signOut}
-          showClose
-        />
+        <ul className="mx-auto flex h-16 w-full items-stretch">
+          {nav.map((item) => {
+            const active = isNavActive(pathname, item.href);
+            const Icon = item.icon;
+            return (
+              <li key={item.href} className="min-w-0 flex-1">
+                <Link
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex h-full flex-col items-center justify-center gap-0.5 px-0.5 text-center text-[11px] font-semibold leading-tight tracking-wide transition-colors ${
+                    active ? "text-primary" : "text-on-surface-variant"
+                  }`}
+                >
+                  <Icon
+                    className={`size-5 shrink-0 ${active ? "text-primary" : ""}`}
+                    aria-hidden
+                  />
+                  <span className="w-full truncate">{item.shortLabel}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
-      </div>
     </>
   );
 }
