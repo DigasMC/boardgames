@@ -10,7 +10,7 @@ function FriendRowSkeleton() {
           <Skeleton className="h-3 w-24" />
         </div>
       </div>
-      <Skeleton className="h-9 w-20 rounded-md" />
+      <Skeleton className="size-9 rounded-md md:h-9 md:w-20" />
     </div>
   );
 }

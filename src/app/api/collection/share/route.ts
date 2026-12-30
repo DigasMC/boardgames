@@ -119,6 +119,7 @@ export async function GET() {
 
   return NextResponse.json({
     collectionId,
+    viewerId: user.id,
     members,
     incoming,
     outgoing,
@@ -304,7 +305,19 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const inviteId = new URL(request.url).searchParams.get("id");
+  const params = new URL(request.url).searchParams;
+  const memberId = params.get("userId")?.trim() ?? "";
+  if (memberId) {
+    const { data, error } = await supabase.rpc("remove_collection_member", {
+      p_user_id: memberId,
+    });
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ ok: true, result: data });
+  }
+
+  const inviteId = params.get("id");
   if (!inviteId) {
     return NextResponse.json({ error: "id required" }, { status: 400 });
   }

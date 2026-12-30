@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, Share2, UserPlus, X } from "lucide-react";
+import { Search, UserMinus, UserPlus, X } from "lucide-react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FriendsPageSkeleton } from "@/components/skeletons";
 import type {
   CollectionShareInvite,
@@ -68,6 +69,10 @@ export function FriendsView() {
   const [results, setResults] = useState<UserSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [unfriendTarget, setUnfriendTarget] = useState<{
+    friendshipId: string;
+    name: string;
+  } | null>(null);
 
   const load = useCallback(async () => {
     const [friendsRes, shareRes] = await Promise.all([
@@ -174,28 +179,10 @@ export function FriendsView() {
       );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Failed");
+      setUnfriendTarget(null);
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function shareCollection(userId: string) {
-    setBusyId(`share:${userId}`);
-    setError(null);
-    try {
-      const res = await fetch("/api/collection/share", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Share invite failed");
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Share invite failed");
     } finally {
       setBusyId(null);
     }
@@ -516,24 +503,21 @@ export function FriendsView() {
                       >
                         Cancel share
                       </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={busyId === `share:${friend.id}`}
-                        onClick={() => shareCollection(friend.id)}
-                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1.5 text-xs font-bold text-primary hover:bg-primary/15 disabled:opacity-60"
-                      >
-                        <Share2 className="size-3.5" />
-                        Share collection
-                      </button>
-                    )}
+                    ) : null}
                     <button
                       type="button"
                       disabled={busyId === friend.friendship_id}
-                      onClick={() => removeFriendship(friend.friendship_id)}
-                      className="rounded-md px-2 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-error-container/40 hover:text-error disabled:opacity-60"
+                      onClick={() =>
+                        setUnfriendTarget({
+                          friendshipId: friend.friendship_id,
+                          name,
+                        })
+                      }
+                      aria-label={`Unfriend ${name}`}
+                      className="inline-flex items-center justify-center rounded-md px-2 py-1.5 text-xs font-bold text-on-surface-variant hover:bg-error-container/40 hover:text-error disabled:opacity-60"
                     >
-                      Unfriend
+                      <UserMinus className="size-4 md:hidden" aria-hidden />
+                      <span className="hidden md:inline">Unfriend</span>
                     </button>
                   </div>
                 </li>
@@ -542,6 +526,29 @@ export function FriendsView() {
           </ul>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(unfriendTarget)}
+        title={`Unfriend ${unfriendTarget?.name ?? "this friend"}?`}
+        description={
+          <p>
+            They will be removed from your friends list.
+          </p>
+        }
+        confirmLabel="Unfriend"
+        busyLabel="Removing…"
+        busy={Boolean(
+          unfriendTarget && busyId === unfriendTarget.friendshipId
+        )}
+        onCancel={() => {
+          if (!busyId) setUnfriendTarget(null);
+        }}
+        onConfirm={() => {
+          if (unfriendTarget) {
+            void removeFriendship(unfriendTarget.friendshipId);
+          }
+        }}
+      />
     </div>
   );
 }

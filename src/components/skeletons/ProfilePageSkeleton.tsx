@@ -25,20 +25,32 @@ export function ProfilePageSkeleton() {
               <Skeleton className="h-4 w-44" />
             </div>
           </div>
-          <Skeleton className="h-9 w-16 rounded-md" />
+          <Skeleton className="size-10 rounded-md md:h-9 md:w-16" />
         </div>
       </div>
 
-      <div className="card-shadow flex flex-col gap-4 rounded-xl border border-secondary/10 bg-surface p-6 md:p-8">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-4 w-full max-w-sm" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-36 rounded-lg" />
-      </div>
-
-      <div className="card-shadow flex flex-col gap-4 rounded-xl border border-secondary/10 bg-surface p-6 md:p-8">
-        <Skeleton className="h-6 w-32" />
-        <Skeleton className="h-10 w-full" />
+      <div className="card-shadow overflow-hidden rounded-xl border border-secondary/10 bg-surface">
+        <div className="flex items-center justify-between gap-3 px-6 py-4">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-4 w-56" />
+          </div>
+          <Skeleton className="size-5 rounded-md" />
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-outline-variant/20 px-6 py-4">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-6 w-28" />
+            <Skeleton className="h-4 w-52" />
+          </div>
+          <Skeleton className="size-5 rounded-md" />
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-outline-variant/20 px-6 py-4">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-6 w-36" />
+            <Skeleton className="h-4 w-48" />
+          </div>
+          <Skeleton className="size-5 rounded-md" />
+        </div>
       </div>
     </div>
   );
