@@ -397,7 +397,6 @@ export function ProfileForm() {
               {username ? (
                 <p className="truncate text-sm text-primary">@{username}</p>
               ) : null}
-              <p className="break-all text-sm text-on-surface-variant">{email}</p>
             </div>
           </div>
           {!editing ? (
@@ -412,6 +411,8 @@ export function ProfileForm() {
             </button>
           ) : null}
         </div>
+
+        <p className="break-words text-sm text-on-surface-variant">{email}</p>
 
         {editing ? (
           <form onSubmit={onSaveProfile} className="flex flex-col gap-4">
@@ -519,7 +520,7 @@ export function ProfileForm() {
             </div>
             <div className="flex flex-col gap-1">
               <dt className="font-semibold text-on-surface-variant">Email</dt>
-              <dd className="text-on-surface">{email || "—"}</dd>
+              <dd className="break-words text-on-surface">{email || "—"}</dd>
             </div>
           </dl>
         )}

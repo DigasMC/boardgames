@@ -24,11 +24,16 @@ function isCurrent(pathname: string, href: string) {
 export function MainActions({
   onNavigate,
   icons = false,
+  showCreate = true,
 }: {
   onNavigate?: () => void;
   icons?: boolean;
+  showCreate?: boolean;
 }) {
   const pathname = usePathname();
+  const visibleActions = showCreate
+    ? actions
+    : actions.filter((action) => action.href !== "/sessions/new");
 
   return (
     <div
@@ -38,7 +43,7 @@ export function MainActions({
       role="group"
       aria-label="Main actions"
     >
-      {actions.map((action) => {
+      {visibleActions.map((action) => {
         const current = isCurrent(pathname, action.href);
         const Icon = action.icon;
         const tone = icons

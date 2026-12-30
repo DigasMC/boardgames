@@ -3,7 +3,7 @@ import { Skeleton } from "./Skeleton";
 export function GameDetailsSkeleton() {
   return (
     <div
-      className="relative mx-auto flex w-full max-w-7xl flex-col gap-8 pb-28 md:gap-12 md:pb-0"
+      className="relative mx-auto flex w-full max-w-7xl flex-col gap-8 pb-32 md:gap-12 md:pb-0"
       aria-busy="true"
       aria-label="Loading game"
     >
