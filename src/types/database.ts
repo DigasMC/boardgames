@@ -188,6 +188,7 @@ export type SessionPlayerInput = {
   displayName: string;
   userId?: string | null;
   teamName?: string | null;
+  color?: string | null;
 };
 
 export type CollectionGame = Game & {

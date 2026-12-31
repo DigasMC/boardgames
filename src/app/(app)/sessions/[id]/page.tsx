@@ -2,14 +2,19 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Crown, Dices, Pencil, Trash2, Users } from "lucide-react";
+import { Check, Copy, Crown, Dices, Pencil, Trash2, Users } from "lucide-react";
 import { SessionDetailSkeleton } from "@/components/skeletons";
 import { BackLink } from "@/components/BackLink";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FirstPlayerPickerModal } from "@/components/FirstPlayerPickerModal";
 import { GameCard } from "@/components/GameCard";
+import { SessionAlert, useSessionAlert } from "@/components/SessionAlert";
 import { SessionRosterEditor } from "@/components/SessionRosterEditor";
 import { coerceScoreValue } from "@/lib/sessions/scores";
+import {
+  hasInvalidNumberInput,
+  type SessionIssue,
+} from "@/lib/sessions/validation";
 import type {
   Game,
   GameSession,
@@ -28,6 +33,9 @@ type SessionDetail = GameSession & {
   session_teams?: SessionTeam[];
   host?: SessionHost | SessionHost[] | null;
 };
+
+/** Id of the copy just created, so its page can confirm the duplicate. */
+let justDuplicatedId: string | null = null;
 
 function asHost(
   host: SessionHost | SessionHost[] | null | undefined
@@ -81,6 +89,11 @@ export default function SessionDetailPage() {
   const [rosterError, setRosterError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
+  const [justDuplicated, setJustDuplicated] = useState(false);
+  const { alert, showAlert, dismissAlert } = useSessionAlert();
   const [editing, setEditing] = useState(false);
   const [editingRoster, setEditingRoster] = useState(false);
   const [firstPlayer, setFirstPlayer] = useState<SessionPlayer | null>(null);
@@ -101,6 +114,18 @@ export default function SessionDetailPage() {
       setCurrentUserId(data.session?.user.id ?? null);
     });
   }, []);
+
+  useEffect(() => {
+    if (justDuplicatedId !== id) justDuplicatedId = null;
+    setJustDuplicated(justDuplicatedId === id);
+    setDuplicating(false);
+    setDuplicateOpen(false);
+    setDuplicateError(null);
+    setEditing(false);
+    setEditingRoster(false);
+    setError(null);
+    dismissAlert();
+  }, [id, dismissAlert]);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,6 +157,7 @@ export default function SessionDetailPage() {
       const detail = (event as CustomEvent<{ tempId: string; realId: string }>)
         .detail;
       if (detail?.tempId === id && detail.realId) {
+        if (justDuplicatedId === id) justDuplicatedId = detail.realId;
         router.replace(`/sessions/${detail.realId}`);
       }
     }
@@ -150,11 +176,40 @@ export default function SessionDetailPage() {
 
   const isTeamMode = (session?.scoring_mode ?? "individual") === "team";
 
-  async function saveScores(e: FormEvent) {
+  async function saveScores(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!session || !isHost) return;
     const game = session.session_games?.[0]?.game;
-    if (!game) return;
+
+    const issues: SessionIssue[] = [];
+    if (!game) {
+      issues.push({
+        field: "scores",
+        message: "This session has no game, so scores can't be saved.",
+      });
+    }
+    const entityCount = isTeamMode
+      ? (session.session_teams ?? []).length
+      : (session.session_players ?? []).length;
+    if (entityCount === 0) {
+      issues.push({
+        field: "scores",
+        message: isTeamMode
+          ? "Add teams with Edit players before saving scores."
+          : "Add at least one player with Edit players before saving scores.",
+      });
+    }
+    if (hasInvalidNumberInput(e.currentTarget)) {
+      issues.push({
+        field: "scores",
+        message: "Enter a valid number for each score.",
+      });
+    }
+    if (issues.length > 0 || !game) {
+      showAlert(issues);
+      return;
+    }
+    dismissAlert();
 
     setSaving(true);
     setError(null);
@@ -221,6 +276,28 @@ export default function SessionDetailPage() {
       setRosterError(err instanceof Error ? err.message : "Save failed");
     } finally {
       setRosterSaving(false);
+    }
+  }
+
+  async function duplicateSession() {
+    if (!session || duplicating || !isHost) return;
+
+    setDuplicating(true);
+    setDuplicateError(null);
+    try {
+      const { duplicateSessionOfflineAware } = await import(
+        "@/lib/offline/mutations"
+      );
+      const { session: copy } = await duplicateSessionOfflineAware(session);
+      justDuplicatedId = copy.id;
+      setDuplicateOpen(false);
+      router.push(`/sessions/${copy.id}`);
+      router.refresh();
+    } catch (err) {
+      setDuplicateError(
+        err instanceof Error ? err.message : "Could not duplicate session"
+      );
+      setDuplicating(false);
     }
   }
 
@@ -326,6 +403,15 @@ export default function SessionDetailPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <BackLink href="/sessions" label="Back to Sessions" />
+      {justDuplicated && (
+        <p
+          role="status"
+          className="mb-6 flex items-start gap-2 rounded-lg bg-primary-fixed/60 px-4 py-3 text-sm font-medium text-on-primary-fixed-variant"
+        >
+          <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+          Session duplicated. Everything was copied and the date is set to now.
+        </p>
+      )}
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-accent">
@@ -350,6 +436,20 @@ export default function SessionDetailPage() {
         </div>
         {isHost ? (
           <div className="flex flex-wrap gap-2">
+            {!editingRoster && game ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setDuplicateError(null);
+                  setDuplicateOpen(true);
+                }}
+                disabled={duplicating}
+                className="inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-bold text-primary transition-colors hover:bg-surface-container-high disabled:opacity-60"
+              >
+                <Copy className="size-4" />
+                {duplicating ? "Duplicating…" : "Duplicate"}
+              </button>
+            ) : null}
             {!editingRoster ? (
               <button
                 type="button"
@@ -562,6 +662,8 @@ export default function SessionDetailPage() {
       {!editingRoster && !isReadOnly ? (
         <form
           onSubmit={saveScores}
+          noValidate
+          data-session-field="scores"
           className="card-shadow rounded-xl border border-secondary/10 bg-surface p-6"
         >
           <h3 className="mb-4 font-[family-name:var(--font-headline)] text-xl font-semibold text-primary">
@@ -589,6 +691,8 @@ export default function SessionDetailPage() {
                     </span>
                     <input
                       type="number"
+                      step="any"
+                      aria-label={`Score for ${entityLabel(entity)}`}
                       value={row.score}
                       onChange={(e) =>
                         setScores((prev) => ({
@@ -630,7 +734,7 @@ export default function SessionDetailPage() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              disabled={saving || scoreEntities.length === 0 || !game}
+              disabled={saving}
               className="rounded-lg bg-primary px-5 py-3 font-bold text-on-primary disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save scores"}
@@ -647,6 +751,35 @@ export default function SessionDetailPage() {
           </div>
         </form>
       ) : null}
+
+      <SessionAlert alert={alert} onDismiss={dismissAlert} />
+
+      <ConfirmDialog
+        open={duplicateOpen}
+        title="Duplicate session?"
+        description={
+          <>
+            Create a new copy of{" "}
+            <span className="font-medium text-on-surface">{session.title}</span>{" "}
+            with the same game, players, scores, and details. Only the date and
+            time change, to right now.
+            {duplicateError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-md bg-error-container px-3 py-2 text-on-error-container"
+              >
+                {duplicateError}
+              </p>
+            )}
+          </>
+        }
+        confirmLabel="Duplicate"
+        busyLabel="Duplicating…"
+        tone="primary"
+        busy={duplicating}
+        onCancel={() => setDuplicateOpen(false)}
+        onConfirm={duplicateSession}
+      />
 
       <ConfirmDialog
         open={confirmOpen}

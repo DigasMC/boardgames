@@ -57,6 +57,7 @@ export type OutboxOp =
       createdAt: string;
       payload: {
         tempId: string;
+        duplicate?: boolean;
         title: string;
         sessionDate: string;
         location: string | null;
@@ -71,12 +72,14 @@ export type OutboxOp =
               displayName: string;
               userId?: string | null;
               teamName?: string | null;
+              color?: string | null;
             }[];
         scores?: {
           playerIndex?: number;
           teamName?: string | null;
           score: number | null;
           isWinner?: boolean;
+          notes?: string | null;
         }[];
       };
     }

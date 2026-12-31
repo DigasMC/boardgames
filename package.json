@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "tsx --test src/lib/profile/visibility.test.ts scripts/profile-visibility.integration.test.ts",
+    "test": "tsx --test src/lib/profile/visibility.test.ts src/lib/collection/sort.test.ts src/lib/sessions/sessions.test.ts scripts/profile-visibility.integration.test.ts",
     "mcp": "tsx packages/mcp-server/src/stdio.ts",
     "mcp:install": "npm install --prefix packages/mcp-server"
   },

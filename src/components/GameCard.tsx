@@ -38,6 +38,7 @@ export function GameCard({
   href,
   action,
   playHref,
+  playCount,
 }: {
   game: GameCardData;
   /** `row` locks the mobile horizontal layout at all breakpoints. */
@@ -49,6 +50,8 @@ export function GameCard({
   action?: ReactNode;
   /** Optional "start session" control overlaid on the cover art. */
   playHref?: string;
+  /** Shown under the name when sorting by most played. */
+  playCount?: number;
 }) {
   const players =
     game.min_players != null && game.max_players != null
@@ -112,6 +115,11 @@ export function GameCard({
       >
         {game.name}
       </h3>
+      {playCount != null && (
+        <p className="mb-1 text-xs font-semibold text-accent">
+          {playCount === 1 ? "1 play" : `${playCount} plays`}
+        </p>
+      )}
       {action && game.year_published != null && (
         <p className="mb-1 text-xs text-on-surface-variant">
           {game.year_published}

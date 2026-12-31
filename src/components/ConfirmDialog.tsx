@@ -9,6 +9,7 @@ type ConfirmDialogProps = {
   confirmLabel: string;
   busyLabel: string;
   busy?: boolean;
+  tone?: "accent" | "primary";
   onCancel: () => void;
   onConfirm: () => void;
 };
@@ -20,6 +21,7 @@ export function ConfirmDialog({
   confirmLabel,
   busyLabel,
   busy = false,
+  tone = "accent",
   onCancel,
   onConfirm,
 }: ConfirmDialogProps) {
@@ -62,7 +64,11 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+            className={`rounded-md px-4 py-2 text-sm font-bold disabled:opacity-60 ${
+              tone === "primary"
+                ? "bg-primary text-on-primary"
+                : "bg-accent text-white"
+            }`}
           >
             {busy ? busyLabel : confirmLabel}
           </button>
