@@ -42,9 +42,7 @@ function NewSessionForm() {
   const presetTitle = params.get("title");
 
   const [title, setTitle] = useState(presetTitle || "Game Night");
-  const [sessionDate, setSessionDate] = useState(() =>
-    toDateTimeLocalValue(new Date())
-  );
+  const [sessionDate, setSessionDate] = useState("");
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [players, setPlayers] = useState<DraftPlayer[]>([]);
@@ -67,6 +65,11 @@ function NewSessionForm() {
   const [draftScores, setDraftScores] = useState<Record<string, DraftScore>>(
     {}
   );
+
+  // Set after mount so the value uses the browser's time zone.
+  useEffect(() => {
+    setSessionDate((prev) => prev || toDateTimeLocalValue(new Date()));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

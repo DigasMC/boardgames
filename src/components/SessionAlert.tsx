@@ -12,7 +12,7 @@ type AlertState = { id: number; title: string; issues: SessionIssue[] };
 export function useSessionAlert() {
   const [alert, setAlert] = useState<AlertState | null>(null);
   const showAlert = useCallback(
-    (issues: SessionIssue[], title = "Finish these before saving") => {
+    (issues: SessionIssue[], title = "Can't save yet") => {
       setAlert({ id: Date.now(), title, issues });
     },
     []
@@ -64,7 +64,7 @@ export function SessionAlert({
   if (!alert) return null;
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6.25rem+env(safe-area-inset-bottom,0px))] z-[60] flex justify-center px-4 md:bottom-6 md:left-64">
+    <div className="pointer-events-none fixed inset-x-0 top-20 z-[60] flex justify-center px-4 md:top-6 md:justify-end md:px-6">
       <div
         key={alert.id}
         role="alert"

@@ -7,8 +7,8 @@ Next.js app for personal board game collections, local gaming sessions, scores, 
 - Auth (Supabase email/password + Google Sign-in)
 - Collection CRUD via BGG search + cached game metadata
 - Import owned games from a public BoardGameGeek collection (profile)
-- Filters (# players, play time, category) + random pick
-- Sessions with players and score tracking
+- Filters (# players, play time, category), sorting (name, most played, weight, BGG score) + random pick
+- Sessions with players and score tracking; duplicate a session with the current date and time
 - Stitch-inspired “Tablist” design system
 
 ## Stack

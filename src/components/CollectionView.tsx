@@ -298,7 +298,7 @@ export function CollectionView() {
               aria-label="Sort collection"
               value={sort}
               onChange={(e) => changeSort(e.target.value)}
-              className="w-full cursor-pointer appearance-none rounded-md border border-secondary/20 bg-surface py-2 pl-9 pr-9 text-sm font-bold tracking-wide text-primary shadow-sm outline-none ring-primary transition-colors hover:bg-surface-container-high focus:ring-1"
+              className="w-full cursor-pointer appearance-none rounded-md border border-secondary/20 bg-surface py-2 pl-9 pr-9 md:py-2.5 text-sm font-bold tracking-wide text-primary shadow-sm outline-none ring-primary transition-colors hover:bg-surface-container-high focus:ring-1"
             >
               {COLLECTION_SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>

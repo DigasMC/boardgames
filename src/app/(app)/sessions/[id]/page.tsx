@@ -435,7 +435,7 @@ export default function SessionDetailPage() {
           )}
         </div>
         {isHost ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="-ml-3 flex flex-wrap gap-1 sm:ml-0 sm:gap-2">
             {!editingRoster && game ? (
               <button
                 type="button"
