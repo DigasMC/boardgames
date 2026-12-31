@@ -4,9 +4,11 @@ import type {
   SessionPlayer,
   SessionPlayerInput,
   SessionScore,
+  SessionStatus,
   SessionTeam,
 } from "@/types/database";
 import type { SessionHistoryRow } from "@/components/SessionHistoryCard";
+import { buildDuplicateSessionInput } from "@/lib/sessions/duplicate";
 import { LOCAL_SESSION_HOST_ID } from "@/lib/sessions/host";
 import { createClient } from "@/lib/supabase/client";
 import type { GameSessionHistoryItem } from "@/components/GameDetails";
@@ -55,6 +57,7 @@ function normalizePlayerInputs(
         displayName,
         userId: p.userId ?? null,
         teamName: p.teamName ?? null,
+        ...(p.color ? { color: p.color } : {}),
       };
     })
     .filter(Boolean) as SessionPlayerInput[];
@@ -250,6 +253,10 @@ export async function updateProfileOfflineAware(input: {
 }
 
 export async function createSessionOfflineAware(input: {
+  /** Copy of an existing session: keep any status and its scores. */
+  duplicate?: boolean;
+  /** Game to show on an offline copy when it isn't in the local collection. */
+  fallbackGame?: Game | null;
   title: string;
   sessionDate: string;
   location: string | null;
@@ -258,12 +265,13 @@ export async function createSessionOfflineAware(input: {
   players: string[] | SessionPlayerInput[];
   scoringMode?: "individual" | "team";
   teams?: string[];
-  status?: "planned" | "completed";
+  status?: SessionStatus;
   scores?: {
     playerIndex?: number;
     teamName?: string | null;
     score: number | null;
     isWinner?: boolean;
+    notes?: string | null;
   }[];
 }): Promise<{ queued: boolean; session: SessionHistoryRow }> {
   const scoringMode = input.scoringMode ?? "individual";
@@ -272,8 +280,14 @@ export async function createSessionOfflineAware(input: {
     scoringMode === "team"
       ? (input.teams ?? []).map((t) => t.trim()).filter(Boolean)
       : [];
-  const status = input.status === "completed" ? "completed" : "planned";
-  const createScores = status === "completed" ? (input.scores ?? []) : [];
+  const duplicate = input.duplicate === true;
+  const status: SessionStatus = duplicate
+    ? (input.status ?? "planned")
+    : input.status === "completed"
+      ? "completed"
+      : "planned";
+  const createScores =
+    duplicate || status === "completed" ? (input.scores ?? []) : [];
 
   if (isOnline()) {
     const res = await fetch("/api/sessions", {
@@ -290,6 +304,7 @@ export async function createSessionOfflineAware(input: {
         players: playerInputs,
         status,
         scores: createScores,
+        ...(duplicate ? { duplicate } : {}),
       }),
     });
     const data = await res.json();
@@ -303,7 +318,8 @@ export async function createSessionOfflineAware(input: {
   }
 
   const games = await readCollectionSnapshot();
-  const game = games.find((g) => g.id === input.gameId);
+  const game =
+    games.find((g) => g.id === input.gameId) ?? input.fallbackGame;
   if (!game) {
     throw new Error(
       "Game not available offline. Open your collection while online first."
@@ -348,12 +364,12 @@ export async function createSessionOfflineAware(input: {
       scoringMode === "team" && p.teamName
         ? (teamIdByName.get(p.teamName) ?? null)
         : null,
-    color: null,
+    color: p.color ?? null,
     created_at: now,
   }));
 
   const localScores: SessionScore[] = [];
-  if (status === "completed" && createScores.length > 0) {
+  if (createScores.length > 0) {
     for (const s of createScores) {
       if (scoringMode === "team") {
         const teamId = s.teamName
@@ -368,7 +384,7 @@ export async function createSessionOfflineAware(input: {
           game_id: input.gameId,
           score: s.score,
           is_winner: Boolean(s.isWinner),
-          notes: null,
+          notes: s.notes ?? null,
           created_at: now,
         });
       } else if (
@@ -384,7 +400,7 @@ export async function createSessionOfflineAware(input: {
           game_id: input.gameId,
           score: s.score,
           is_winner: Boolean(s.isWinner),
-          notes: null,
+          notes: s.notes ?? null,
           created_at: now,
         });
       }
@@ -424,11 +440,22 @@ export async function createSessionOfflineAware(input: {
       players: playerInputs,
       status,
       scores: createScores,
+      ...(duplicate ? { duplicate } : {}),
     },
   });
   await refreshPendingCount();
   if (isOnline()) void flushOutbox();
   return { queued: true, session };
+}
+
+/** Create a copy of `source` dated now, with every other field unchanged. */
+export async function duplicateSessionOfflineAware(
+  source: SessionHistoryRow
+): Promise<{ queued: boolean; session: SessionHistoryRow }> {
+  return createSessionOfflineAware({
+    ...buildDuplicateSessionInput(source),
+    fallbackGame: source.session_games?.[0]?.game ?? null,
+  });
 }
 
 export async function patchSessionOfflineAware(input: {

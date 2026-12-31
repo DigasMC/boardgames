@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Plus, UserPlus, X } from "lucide-react";
+import { SessionAlert, useSessionAlert } from "@/components/SessionAlert";
+import { validateRosterDraft } from "@/lib/sessions/validation";
 import { createClient } from "@/lib/supabase/client";
 import type {
   FriendProfile,
@@ -86,7 +88,7 @@ export function SessionRosterEditor({
   const [friends, setFriends] = useState<FriendProfile[]>([]);
   const [selfAccount, setSelfAccount] = useState<LinkableAccount | null>(null);
   const [friendPickerOpen, setFriendPickerOpen] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
+  const { alert, showAlert, dismissAlert } = useSessionAlert();
 
   useEffect(() => {
     let cancelled = false;
@@ -249,30 +251,18 @@ export function SessionRosterEditor({
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setLocalError(null);
-    const trimmed = players
-      .map((p) => ({
-        ...p,
-        displayName: p.displayName.trim(),
-      }))
-      .filter((p) => p.displayName);
-
-    if (trimmed.length === 0) {
-      setLocalError("Add at least one player");
+    const issues = validateRosterDraft({ players, teamMode, teams });
+    if (issues.length > 0) {
+      showAlert(issues);
       return;
     }
+    dismissAlert();
 
+    const trimmed = players.map((p) => ({
+      ...p,
+      displayName: p.displayName.trim(),
+    }));
     const teamNames = teams.map((t) => t.trim()).filter(Boolean);
-    if (teamMode) {
-      if (teamNames.length < 2) {
-        setLocalError("Team mode needs at least 2 named teams");
-        return;
-      }
-      if (trimmed.some((p) => !p.teamName.trim())) {
-        setLocalError("Assign every player to a team");
-        return;
-      }
-    }
 
     await onSave({
       scoringMode: teamMode ? "team" : "individual",
@@ -285,8 +275,6 @@ export function SessionRosterEditor({
       })),
     });
   }
-
-  const displayError = localError || error;
 
   return (
     <form
@@ -318,7 +306,10 @@ export function SessionRosterEditor({
       </label>
 
       {teamMode && (
-        <div className="flex flex-col gap-2 rounded-lg bg-surface-container-low p-4 text-sm">
+        <div
+          data-session-field="teams"
+          className="flex flex-col gap-2 rounded-lg bg-surface-container-low p-4 text-sm"
+        >
           <span className="font-semibold text-on-surface-variant">Teams</span>
           {teams.map((team, index) => (
             <div key={index} className="flex items-center gap-2">
@@ -349,7 +340,7 @@ export function SessionRosterEditor({
         </div>
       )}
 
-      <div className="flex flex-col gap-2 text-sm">
+      <div data-session-field="players" className="flex flex-col gap-2 text-sm">
         <span className="font-semibold text-on-surface-variant">Players</span>
         <div className="space-y-2">
           {players.map((player) => {
@@ -524,9 +515,9 @@ export function SessionRosterEditor({
         </div>
       </div>
 
-      {displayError && (
+      {error && (
         <p className="rounded-md bg-error-container px-3 py-2 text-sm text-on-error-container">
-          {displayError}
+          {error}
         </p>
       )}
 
@@ -547,6 +538,7 @@ export function SessionRosterEditor({
           Cancel
         </button>
       </div>
+      <SessionAlert alert={alert} onDismiss={dismissAlert} />
     </form>
   );
 }

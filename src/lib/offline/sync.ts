@@ -122,6 +122,7 @@ async function applyOutboxOp(op: OutboxOp): Promise<void> {
           players: op.payload.players,
           status: op.payload.status,
           scores: op.payload.scores,
+          ...(op.payload.duplicate ? { duplicate: true } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));

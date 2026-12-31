@@ -6,7 +6,15 @@ import { Plus, UserPlus, Users, X } from "lucide-react";
 import { NewSessionFormSkeleton } from "@/components/skeletons";
 import { BackLink } from "@/components/BackLink";
 import { GameSelect } from "@/components/GameSelect";
+import { SessionAlert, useSessionAlert } from "@/components/SessionAlert";
 import { coerceScoreValue } from "@/lib/sessions/scores";
+import {
+  hasInvalidNumberInput,
+  toDateTimeLocalValue,
+  validateSessionDraft,
+  type SessionIssueField,
+} from "@/lib/sessions/validation";
+import { subscribeSnapshots } from "@/lib/offline/snapshot";
 import { createClient } from "@/lib/supabase/client";
 import type { CollectionGame, FriendProfile } from "@/types/database";
 
@@ -34,9 +42,7 @@ function NewSessionForm() {
   const presetTitle = params.get("title");
 
   const [title, setTitle] = useState(presetTitle || "Game Night");
-  const [sessionDate, setSessionDate] = useState(
-    new Date().toISOString().slice(0, 16)
-  );
+  const [sessionDate, setSessionDate] = useState("");
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [players, setPlayers] = useState<DraftPlayer[]>([]);
@@ -49,6 +55,10 @@ function NewSessionForm() {
     presetGameId
   );
   const [error, setError] = useState<string | null>(null);
+  const [invalidFields, setInvalidFields] = useState<Set<SessionIssueField>>(
+    new Set()
+  );
+  const { alert, showAlert, dismissAlert } = useSessionAlert();
   const [loading, setLoading] = useState(false);
   const [friendPickerOpen, setFriendPickerOpen] = useState(false);
   const [alreadyFinished, setAlreadyFinished] = useState(false);
@@ -56,17 +66,26 @@ function NewSessionForm() {
     {}
   );
 
+  // Set after mount so the value uses the browser's time zone.
+  useEffect(() => {
+    setSessionDate((prev) => prev || toDateTimeLocalValue(new Date()));
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
+    const load = async () => {
       const { loadCollectionOfflineAware } = await import(
         "@/lib/offline/mutations"
       );
       const games = await loadCollectionOfflineAware();
       if (!cancelled) setGames(games);
-    })();
+    };
+    void load();
+    // Pick up games that arrive from the background sync after first paint.
+    const unsubscribe = subscribeSnapshots(() => void load());
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, []);
 
@@ -225,36 +244,34 @@ function NewSessionForm() {
     });
   }
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!selectedGameId) {
-      setError("Please select a game");
+    if (loading) return;
+
+    const issues = validateSessionDraft({
+      title,
+      sessionDate,
+      gameId: selectedGameId,
+      hasGames: games.length > 0,
+      players,
+      playersLoading: !selfReady,
+      teamMode,
+      teams,
+      invalidScore: alreadyFinished && hasInvalidNumberInput(e.currentTarget),
+    });
+    if (issues.length > 0 || !selectedGameId) {
+      setError(null);
+      setInvalidFields(new Set(issues.map((issue) => issue.field)));
+      showAlert(issues);
       return;
     }
+    setInvalidFields(new Set());
+    dismissAlert();
 
-    const trimmed = players
-      .map((p) => ({
-        ...p,
-        displayName: p.displayName.trim(),
-      }))
-      .filter((p) => p.displayName);
-
-    if (trimmed.length === 0) {
-      setError("Add at least one player");
-      return;
-    }
-
-    if (teamMode) {
-      const teamNames = teams.map((t) => t.trim()).filter(Boolean);
-      if (teamNames.length < 2) {
-        setError("Team mode needs at least 2 named teams");
-        return;
-      }
-      if (trimmed.some((p) => !p.teamName.trim())) {
-        setError("Assign every player to a team");
-        return;
-      }
-    }
+    const trimmed = players.map((p) => ({
+      ...p,
+      displayName: p.displayName.trim(),
+    }));
 
     let scores:
       | {
@@ -338,20 +355,28 @@ function NewSessionForm() {
 
       <form
         onSubmit={onSubmit}
+        noValidate
         className="card-shadow flex flex-col gap-6 rounded-xl border border-secondary/10 bg-surface p-6 md:p-8"
       >
-        <label className="flex flex-col gap-1 text-sm">
+        <label
+          data-session-field="title"
+          className="flex flex-col gap-1 text-sm"
+        >
           <span className="font-semibold text-on-surface-variant">Title</span>
           <input
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="rounded-md bg-surface-container px-3 py-2 outline-none ring-primary focus:ring-1"
+            aria-invalid={invalidFields.has("title") && !title.trim()}
+            className="rounded-md bg-surface-container px-3 py-2 outline-none ring-primary focus:ring-1 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error"
           />
         </label>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm">
+          <label
+            data-session-field="date"
+            className="flex flex-col gap-1 text-sm"
+          >
             <span className="font-semibold text-on-surface-variant">
               Date & time
             </span>
@@ -360,7 +385,8 @@ function NewSessionForm() {
               type="datetime-local"
               value={sessionDate}
               onChange={(e) => setSessionDate(e.target.value)}
-              className="rounded-md bg-surface-container px-3 py-2 outline-none ring-primary focus:ring-1"
+              aria-invalid={invalidFields.has("date") && !sessionDate}
+              className="rounded-md bg-surface-container px-3 py-2 outline-none ring-primary focus:ring-1 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
@@ -374,9 +400,10 @@ function NewSessionForm() {
           </label>
         </div>
 
-        <div className="flex flex-col gap-1 text-sm">
+        <div data-session-field="game" className="flex flex-col gap-1 text-sm">
           <span className="font-semibold text-on-surface-variant">Game</span>
           <GameSelect
+            invalid={invalidFields.has("game") && !selectedGameId}
             games={games}
             value={selectedGameId}
             onChange={setSelectedGameId}
@@ -396,13 +423,18 @@ function NewSessionForm() {
         </label>
 
         {teamMode && (
-          <div className="flex flex-col gap-2 rounded-lg bg-surface-container-low p-4 text-sm">
+          <div
+            data-session-field="teams"
+            className="flex flex-col gap-2 rounded-lg bg-surface-container-low p-4 text-sm"
+          >
             <span className="font-semibold text-on-surface-variant">Teams</span>
             {teams.map((team, index) => (
               <div key={index} className="flex items-center gap-2">
                 <input
                   value={team}
                   onChange={(e) => updateTeamName(index, e.target.value)}
+                  aria-label={`Team ${index + 1} name`}
+                  placeholder="Team name"
                   className="min-w-0 flex-1 rounded-md bg-surface px-3 py-2 outline-none ring-primary focus:ring-1"
                 />
                 <button
@@ -427,7 +459,10 @@ function NewSessionForm() {
           </div>
         )}
 
-        <div className="flex flex-col gap-2 text-sm">
+        <div
+          data-session-field="players"
+          className="flex flex-col gap-2 text-sm"
+        >
           <span className="font-semibold text-on-surface-variant">Players</span>
           {!selfReady ? (
             <p className="text-on-surface-variant">Loading your profile…</p>
@@ -469,7 +504,11 @@ function NewSessionForm() {
                         })
                       }
                       placeholder="Guest name"
-                      className="min-w-0 flex-1 rounded-md bg-surface px-3 py-2 outline-none ring-primary focus:ring-1"
+                      aria-invalid={
+                        invalidFields.has("players") &&
+                        !player.displayName.trim()
+                      }
+                      className="min-w-0 flex-1 rounded-md bg-surface px-3 py-2 outline-none ring-primary focus:ring-1 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error"
                     />
                   )}
                   {teamMode && (
@@ -480,8 +519,8 @@ function NewSessionForm() {
                       }
                       className="rounded-md bg-surface px-2 py-2 outline-none ring-primary focus:ring-1"
                     >
-                      {teams.map((team) => (
-                        <option key={team} value={team}>
+                      {teams.map((team, index) => (
+                        <option key={index} value={team}>
                           {team}
                         </option>
                       ))}
@@ -595,7 +634,10 @@ function NewSessionForm() {
           </label>
 
           {alreadyFinished && (
-            <div className="mt-4 flex flex-col gap-3 border-t border-secondary/10 pt-4">
+            <div
+              data-session-field="scores"
+              className="mt-4 flex flex-col gap-3 border-t border-secondary/10 pt-4"
+            >
               <span className="text-sm font-semibold text-on-surface-variant">
                 Scores
               </span>
@@ -619,6 +661,8 @@ function NewSessionForm() {
                         </span>
                         <input
                           type="number"
+                          step="any"
+                          aria-label={`Score for ${entity.label}`}
                           value={row.score}
                           onChange={(e) =>
                             updateDraftScore(entity.id, {
@@ -650,7 +694,9 @@ function NewSessionForm() {
         </div>
 
         {error && (
-          <p className="rounded-md bg-error-container px-3 py-2 text-sm text-on-error-container">
+          <p
+            role="alert"
+            className="rounded-md bg-error-container px-3 py-2 text-sm text-on-error-container">
             {error}
           </p>
         )}
@@ -658,12 +704,7 @@ function NewSessionForm() {
         <div className="flex md:justify-end">
           <button
             type="submit"
-            disabled={
-              loading ||
-              !selectedGameId ||
-              !selfReady ||
-              (alreadyFinished && scoreEntities.length === 0)
-            }
+            disabled={loading}
             className="w-full rounded-lg bg-primary px-5 py-3 font-bold text-on-primary disabled:opacity-60 md:w-auto"
           >
             {loading
@@ -676,6 +717,7 @@ function NewSessionForm() {
           </button>
         </div>
       </form>
+      <SessionAlert alert={alert} onDismiss={dismissAlert} />
     </div>
   );
 }

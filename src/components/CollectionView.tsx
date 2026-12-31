@@ -3,7 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Dices, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  ArrowUpDown,
+  ChevronDown,
+  Dices,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import type { CollectionGame } from "@/types/database";
 import { GameCard } from "@/components/GameCard";
 import {
@@ -14,8 +22,28 @@ import { CollectionSharePanel } from "@/components/CollectionSharePanel";
 import { RandomGamePickerModal } from "@/components/RandomGamePickerModal";
 import { CollectionPageSkeleton } from "@/components/skeletons";
 import { matchesCollectionFilters } from "@/lib/collection/filters";
+import {
+  COLLECTION_SORT_OPTIONS,
+  DEFAULT_COLLECTION_SORT,
+  countPlaysByGame,
+  isCollectionSort,
+  sortCollectionGames,
+  type CollectionSort,
+} from "@/lib/collection/sort";
 import { subscribeSnapshots } from "@/lib/offline/snapshot";
-import { peekCollection } from "@/lib/offline/memory";
+import { peekCollection, peekSessions } from "@/lib/offline/memory";
+
+const SORT_STORAGE_KEY = "tablist:collection-sort";
+
+function readStoredSort(): CollectionSort {
+  if (typeof window === "undefined") return DEFAULT_COLLECTION_SORT;
+  try {
+    const stored = window.localStorage.getItem(SORT_STORAGE_KEY);
+    return isCollectionSort(stored) ? stored : DEFAULT_COLLECTION_SORT;
+  } catch {
+    return DEFAULT_COLLECTION_SORT;
+  }
+}
 
 function matchesFilters(game: CollectionGame, filters: CollectionFiltersState) {
   return matchesCollectionFilters(game, {
@@ -52,11 +80,20 @@ export function CollectionView() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sharedLibrary, setSharedLibrary] = useState(false);
+  const [sort, setSort] = useState<CollectionSort>(readStoredSort);
+  const [playCounts, setPlayCounts] = useState<Map<string, number>>(() =>
+    countPlaysByGame(peekSessions() ?? [])
+  );
 
   const hydrateFromLocal = useCallback(async () => {
-    const { loadCollectionOfflineAware } = await import("@/lib/offline/mutations");
-    const next = await loadCollectionOfflineAware();
+    const { loadCollectionOfflineAware, loadSessionsOfflineAware } =
+      await import("@/lib/offline/mutations");
+    const [next, sessions] = await Promise.all([
+      loadCollectionOfflineAware(),
+      loadSessionsOfflineAware(),
+    ]);
     setItems(next);
+    setPlayCounts(countPlaysByGame(sessions));
     setHydrated(true);
   }, []);
 
@@ -104,9 +141,24 @@ export function CollectionView() {
   }, [filtersOpen]);
 
   const filtered = useMemo(
-    () => items.filter((g) => matchesFilters(g, filters)),
-    [items, filters]
+    () =>
+      sortCollectionGames(
+        items.filter((g) => matchesFilters(g, filters)),
+        sort,
+        playCounts
+      ),
+    [items, filters, sort, playCounts]
   );
+
+  function changeSort(value: string) {
+    if (!isCollectionSort(value)) return;
+    setSort(value);
+    try {
+      window.localStorage.setItem(SORT_STORAGE_KEY, value);
+    } catch {
+      // Storage unavailable; the choice lasts for this visit.
+    }
+  }
 
   const availableCategories = useMemo(() => {
     const set = new Set<string>();
@@ -237,6 +289,28 @@ export function CollectionView() {
             <Dices className="size-6" />
             <span className="hidden md:inline">Random Game</span>
           </button>
+          <div className="relative order-last w-full sm:w-auto md:order-none md:ml-auto">
+            <ArrowUpDown
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-primary"
+              aria-hidden
+            />
+            <select
+              aria-label="Sort collection"
+              value={sort}
+              onChange={(e) => changeSort(e.target.value)}
+              className="w-full cursor-pointer appearance-none rounded-md border border-secondary/20 bg-surface py-2 pl-9 pr-9 md:py-2.5 text-sm font-bold tracking-wide text-primary shadow-sm outline-none ring-primary transition-colors hover:bg-surface-container-high focus:ring-1"
+            >
+              {COLLECTION_SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-primary"
+              aria-hidden
+            />
+          </div>
         </div>
       </div>
 
@@ -268,6 +342,9 @@ export function CollectionView() {
             <GameCard
               key={game.collection_item_id || game.id}
               game={game}
+              playCount={
+                sort === "most-played" ? (playCounts.get(game.id) ?? 0) : undefined
+              }
               playHref={`/sessions/new?gameId=${encodeURIComponent(game.id)}&title=${encodeURIComponent(game.name)}`}
             />
           ))

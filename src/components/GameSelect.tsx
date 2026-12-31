@@ -10,6 +10,7 @@ type GameSelectProps = {
   value: string | null;
   onChange: (gameId: string) => void;
   disabled?: boolean;
+  invalid?: boolean;
   placeholder?: string;
   emptyMessage?: string;
 };
@@ -19,6 +20,7 @@ export function GameSelect({
   value,
   onChange,
   disabled = false,
+  invalid = false,
   placeholder = "Select a game",
   emptyMessage = "Your collection is empty — add games first.",
 }: GameSelectProps) {
@@ -77,7 +79,9 @@ export function GameSelect({
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center gap-3 rounded-md bg-surface-container px-3 py-2 text-left outline-none ring-primary transition-shadow focus:ring-1 disabled:cursor-not-allowed disabled:opacity-60"
+        className={`flex w-full items-center gap-3 rounded-md bg-surface-container px-3 py-2 text-left outline-none transition-shadow focus:ring-1 disabled:cursor-not-allowed disabled:opacity-60 ${
+          invalid ? "ring-1 ring-error" : "ring-primary"
+        }`}
       >
         {selected ? (
           <>
@@ -114,6 +118,14 @@ export function GameSelect({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter picks a match instead of submitting the parent form.
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  if (trimmedQuery && filteredGames[0]) {
+                    selectGame(filteredGames[0].id);
+                  }
+                }}
                 placeholder="Search games..."
                 aria-label="Search games"
                 className="w-full rounded-md bg-surface-container py-2 pl-9 pr-3 text-sm text-on-surface outline-none ring-primary placeholder:text-outline focus:ring-1"

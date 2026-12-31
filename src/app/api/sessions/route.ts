@@ -74,6 +74,9 @@ function parsePlayers(raw: unknown): SessionPlayerInput[] {
           displayName,
           userId,
           teamName: teamName || null,
+          ...(typeof obj.color === "string" && obj.color
+            ? { color: obj.color }
+            : {}),
         };
       }
       return null;
@@ -301,6 +304,7 @@ async function replaceSessionRoster(
           display_name: p.displayName,
           user_id: p.userId || null,
           team_id: teamId,
+          ...(p.color ? { color: p.color } : {}),
         })
         .select("id")
         .single();
@@ -545,6 +549,8 @@ export async function POST(request: Request) {
     statusRaw === "planned"
       ? statusRaw
       : "planned";
+  // Copies keep the source session's status and scores exactly as they were.
+  const isDuplicate = body.duplicate === true;
   const createScoresParsed = parseCreateSessionScores(body.scores);
   if (!createScoresParsed.ok) {
     return NextResponse.json(
@@ -560,7 +566,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (status === "completed" && players.length === 0) {
+  if (!isDuplicate && status === "completed" && players.length === 0) {
     return NextResponse.json(
       { error: "Completed sessions need at least one player" },
       { status: 400 }
@@ -568,6 +574,7 @@ export async function POST(request: Request) {
   }
 
   if (
+    !isDuplicate &&
     status === "completed" &&
     createScoresParsed.scores.length === 0
   ) {
@@ -577,7 +584,11 @@ export async function POST(request: Request) {
     );
   }
 
-  if (status !== "completed" && createScoresParsed.scores.length > 0) {
+  if (
+    !isDuplicate &&
+    status !== "completed" &&
+    createScoresParsed.scores.length > 0
+  ) {
     return NextResponse.json(
       { error: "scores require status completed" },
       { status: 400 }
@@ -630,7 +641,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: roster.error }, { status: 500 });
   }
 
-  if (status === "completed") {
+  if (status === "completed" || isDuplicate) {
     const resolved = resolveCreateScoresToRows({
       sessionId: sessionId as string,
       gameId,
@@ -655,12 +666,17 @@ export async function POST(request: Request) {
       }
     }
 
-    const { error: statusError } = await db
-      .from("sessions")
-      .update({ status: "completed" })
-      .eq("id", sessionId as string);
-    if (statusError) {
-      return NextResponse.json({ error: statusError.message }, { status: 500 });
+    if (status !== "planned") {
+      const { error: statusError } = await db
+        .from("sessions")
+        .update({ status })
+        .eq("id", sessionId as string);
+      if (statusError) {
+        return NextResponse.json(
+          { error: statusError.message },
+          { status: 500 }
+        );
+      }
     }
   }
 
